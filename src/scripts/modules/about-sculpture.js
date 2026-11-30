@@ -18,6 +18,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import dissolveFragment from "./about-dissolve.frag";
+import { cappedDpr, coarsePointer } from "../lib/particles.js";
 
 const PIXEL_SIZE = 12; // dissolve box size (CSS px) — one box of the stage line grid
 const ENV = { intensity: 1.1, highlight: "#d9d4cc" }; // neutral warm ring light, so the grey stays grey
@@ -586,7 +587,7 @@ export function createSculpture(canvas, token) {
   const blue = new Color(token("--color-secondary"));
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(cappedDpr()); // ≤ 2 on desktop, ≤ 1.5 on phones
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -611,15 +612,23 @@ export function createSculpture(canvas, token) {
   // Dissolve (About → Stats): the frame goes to a multisampled, linear half-float target (three skips
   // tone mapping off-screen), then through the mask, which applies the same ACES tone mapping + sRGB
   // output as the on-screen render (about-dissolve.frag) — so the TV looks identical while dissolving.
-  const target = new WebGLRenderTarget(1, 1, { samples: 4, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
-  target.texture.colorSpace = LinearSRGBColorSpace;
+  // Created on the first dissolve frame and freed again when the scene leaves the screen (release()),
+  // so this large buffer only exists while it is actually in use.
+  let target = null;
+  const ensureTarget = () => {
+    if (target) return target;
+    target = new WebGLRenderTarget(bufferSize.x || 1, bufferSize.y || 1, { samples: coarsePointer.matches ? 2 : 4, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
+    target.texture.colorSpace = LinearSRGBColorSpace;
+    maskMaterial.uniforms.u_input.value = target.texture;
+    return target;
+  };
   const maskMaterial = new ShaderMaterial({
     glslVersion: GLSL3,
     transparent: true,
     depthTest: false,
     depthWrite: false,
     uniforms: {
-      u_input: { value: target.texture },
+      u_input: { value: null },
       u_bottomProgress: { value: 0 },
       u_resolution: { value: new Vector2(1, 1) },
       u_pixel_size: { value: PIXEL_SIZE },
@@ -633,6 +642,7 @@ export function createSculpture(canvas, token) {
   const bufferSize = new Vector2();
 
   let width = 1;
+  let height = 1;
   let cardBottom = 0.45; // fraction of the stage height where the statement card ends
   let openBottom = 0.4; // opening frame: where the title card ends …
   let cueTop = 0.9; // … and where the scroll cue starts
@@ -662,14 +672,21 @@ export function createSculpture(canvas, token) {
       cueTop = Math.min(0.98, Math.max(openBottom + 0.15, cue));
       needsDraw = true;
     },
+    /** Free the dissolve buffer (the scene is off screen). */
+    release() {
+      target?.dispose();
+      target = null;
+    },
     resize(w, h) {
+      if (w === width && h === height) return; // nothing changed (resize events repeat a lot on phones)
       needsDraw = true;
       width = w;
+      height = h;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.getDrawingBufferSize(bufferSize);
-      target.setSize(bufferSize.x, bufferSize.y);
+      target?.setSize(bufferSize.x, bufferSize.y);
       maskMaterial.uniforms.u_resolution.value.set(w, h);
     },
     render({ p, t, enter, px = 0, py = 0 }) {
@@ -696,7 +713,7 @@ export function createSculpture(canvas, token) {
 
       if (t > 0) {
         maskMaterial.uniforms.u_bottomProgress.value = t;
-        renderer.setRenderTarget(target);
+        renderer.setRenderTarget(ensureTarget());
         renderer.setClearColor(white, 0); // transparent: the dissolve shader paints the grid there
         renderer.clear();
         renderer.render(scene, camera);

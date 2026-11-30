@@ -1,3 +1,4 @@
+import { cappedDpr } from '../lib/particles.js';
 /* Uniflow concept two: circle to the Figma gear; dotted road to solid line.
    Shares the approved card timing and offscreen entrance with concept one. */
 (() => {
@@ -53,7 +54,7 @@
   function resize() {
     W = canvas.parentElement.clientWidth;
     H = canvas.parentElement.clientHeight;
-    dpr = window.devicePixelRatio || 1;
+    dpr = cappedDpr(); // was uncapped: 3× on recent iPhones
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     canvas.style.width = W + 'px'; canvas.style.height = H + 'px';

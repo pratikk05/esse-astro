@@ -3,7 +3,7 @@
 // Attributes: data-shape (square|circle|triangle|diamond|dot = circle-sized square), data-pixel-size, data-ink, data-ripples="1".
 import { Clock, Color, LinearSRGBColorSpace, Mesh, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, Vector2, WebGLRenderer } from "three";
 import fragmentShader from "./pixel-background.frag";
-import { inkOf, reducedMotion, watchVisibility } from "../lib/particles.js";
+import { frameGate, inkOf, reducedMotion, watchVisibility } from "../lib/particles.js";
 
 const SHAPES = { square: 0, circle: 1, triangle: 2, diamond: 3, dot: 4 }; // dot = square dot, circle-sized
 const MAX_RIPPLES = 10;
@@ -23,7 +23,7 @@ function initBayer(el) {
 
   let renderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true });
+    renderer = new WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "low-power" });
   } catch {
     return;
   }
@@ -45,15 +45,18 @@ function initBayer(el) {
     new RawShaderMaterial({ vertexShader, fragmentShader, uniforms, transparent: true })
   ));
 
+  let size = "";
   const resize = () => {
     const { width, height } = el.getBoundingClientRect();
     const w = Math.round(width) || 800;
     const h = Math.round(height) || 400;
+    if (`${w}x${h}` === size) return; // unchanged (phones fire resize constantly while scrolling)
+    size = `${w}x${h}`;
     renderer.setSize(w, h, false);
     uniforms.uResolution.value.set(w, h);
     renderer.render(scene, camera); // resizing clears the canvas
   };
-  window.addEventListener("resize", resize);
+  new ResizeObserver(resize).observe(el);
   resize();
 
   if (el.dataset.ripples === "1") {
@@ -75,11 +78,14 @@ function initBayer(el) {
 
   // Only draw while on screen (the loop fully sleeps otherwise); reduced motion keeps the first static frame.
   const clock = new Clock();
+  const due = frameGate(30); // phones: 30 fps (the dots drift slowly; full rate only heats the phone)
   let visible = false;
   let raf = 0;
-  const loop = () => {
-    uniforms.uTime.value = clock.getElapsedTime();
-    renderer.render(scene, camera);
+  const loop = (now) => {
+    if (due(now)) {
+      uniforms.uTime.value = clock.getElapsedTime();
+      renderer.render(scene, camera);
+    }
     raf = visible && !reducedMotion.matches ? requestAnimationFrame(loop) : 0;
   };
   watchVisibility(el, (v) => {

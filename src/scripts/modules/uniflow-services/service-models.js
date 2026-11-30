@@ -22,7 +22,8 @@ const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
 const easeInOut = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const window01 = (p, a, b) => clamp01((p - a) / (b - a)); // 0 → 1 across [a, b]
 
-export function createServiceModels(THREE, renderer, order) {
+// options.lite: touch devices — see-through glass instead of refraction, lighter multisampling.
+export function createServiceModels(THREE, renderer, order, { lite = false } = {}) {
   renderer.localClippingEnabled = true; // the "design" frame is cut by its scan line
 
   // ---- high-contrast studio: a darker room with bright softboxes and strips, so chrome and black glass
@@ -475,49 +476,81 @@ export function createServiceModels(THREE, renderer, order) {
   const keys = order || Object.keys(builders);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   camera.position.set(0, 0, 7.6);
-  const scenes = keys.map((key) => {
+  // Scenes are built the first time they are needed (not all seven up front).
+  const scenes = keys.map(() => null);
+  const sceneAt = (i) => {
+    if (scenes[i]) return scenes[i];
     const scene = new THREE.Scene();
     scene.environment = envMap;
     const key_ = new THREE.DirectionalLight(0xffffff, 2.2); key_.position.set(-2, 3, 4);
     scene.add(key_, new THREE.HemisphereLight(0xffffff, 0x8a8c90, 0.6));
-    const model = builders[key]();
+    const model = builders[keys[i]]();
     scene.add(model.object);
-    return { key, scene, tick: model.tick };
-  });
-  const targets = keys.map(() => {
-    const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.UnsignedByteType });
+    // Lite (touch devices): real glass refraction needs an extra full render pass per frame;
+    // plain see-through glass looks nearly the same and costs nothing.
+    if (lite) scene.traverse((o) => [].concat(o.material || []).forEach((m) => {
+      if (!m.transmission) return;
+      m.opacity = Math.min(m.opacity, 0.55 + 0.25 * (1 - m.transmission)); m.transmission = 0;
+      m.transparent = true; m.depthWrite = false; m.needsUpdate = true;
+    }));
+    return (scenes[i] = { key: keys[i], scene, tick: model.tick });
+  };
+  // Only two render targets (the wipe never shows more than two services at once), reused for
+  // whichever services are on screen — instead of one multisampled target per service.
+  const pool = [], textureOf = new Map();
+  let size = [2, 2];
+  const targetAt = (k) => {
+    if (pool[k]) return pool[k];
+    const rt = new THREE.WebGLRenderTarget(size[0], size[1], { samples: lite ? 2 : 4, type: THREE.UnsignedByteType });
     rt.texture.colorSpace = THREE.SRGBColorSpace;
-    return rt;
-  });
+    return (pool[k] = rt);
+  };
+  const aim = (w, h) => {
+    camera.aspect = w / h;
+    // keep the model's on-screen size steady on tall/wide frames
+    camera.position.z = 7.6 * Math.max(1, 1 / camera.aspect);
+    camera.updateProjectionMatrix();
+  };
 
   return {
     keys,
-    textures: targets.map((rt) => rt.texture),
+    /** The texture holding service i's latest render (after render([.., i, ..])). */
+    textureOf: (i) => textureOf.get(i),
     setSize(w, h) {
-      targets.forEach((rt) => rt.setSize(w, h));
-      camera.aspect = w / h;
-      // keep the model's on-screen size steady on tall/wide frames
-      camera.position.z = 7.6 * Math.max(1, 1 / camera.aspect);
-      camera.updateProjectionMatrix();
+      size = [w, h];
+      pool.forEach((rt) => rt.setSize(w, h));
+      aim(w, h);
     },
-    /** Render the listed services (indices) at time t (seconds) into their targets. */
+    /** Render the listed services (indices, at most two) at time t (seconds) into the target pool. */
     render(indices, t) {
       const prev = renderer.getRenderTarget();
       const prevClear = renderer.getClearAlpha();
       renderer.setClearColor(0x000000, 0);
-      for (const i of new Set(indices)) {
-        scenes[i].tick(t);
-        renderer.setRenderTarget(targets[i]);
+      textureOf.clear();
+      [...new Set(indices)].slice(0, 2).forEach((i, k) => {
+        const { scene, tick } = sceneAt(i), rt = targetAt(k);
+        tick(t);
+        renderer.setRenderTarget(rt);
         renderer.clear();
-        renderer.render(scenes[i].scene, camera);
-      }
+        renderer.render(scene, camera);
+        textureOf.set(i, rt.texture);
+      });
       renderer.setRenderTarget(prev);
       renderer.setClearAlpha(prevClear);
     },
+    /** Render service i straight to the renderer's canvas (no render target) — used on mobile. */
+    draw(i, t) {
+      const { scene, tick } = sceneAt(i);
+      tick(t);
+      renderer.setRenderTarget(null);
+      renderer.setClearColor(0x000000, 0);
+      renderer.clear();
+      renderer.render(scene, camera);
+    },
     dispose() {
-      targets.forEach((rt) => rt.dispose());
+      pool.forEach((rt) => rt.dispose());
       envMap.dispose();
-      scenes.forEach(({ scene }) => scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => m.dispose()); }));
+      scenes.forEach((s) => s?.scene.traverse((o) => { o.geometry?.dispose(); [].concat(o.material || []).forEach((m) => m.dispose()); }));
     },
   };
 }

@@ -3,6 +3,7 @@ import {createSectionReveal} from './section-reveal.js';
 import * as THREE from "three";
 import {createServiceModels} from './service-models.js';
 import {clamp,gridLimits,transition,vertexShader,wipeFragment} from './pixel-grid.js';
+import {cappedDpr,coarsePointer,frameGate} from '../../lib/particles.js';
 
 import {services,MOBILE_OPEN} from './data.js';
 export {services};
@@ -62,7 +63,7 @@ export async function initializeServices(root){
   }else{root.style.removeProperty('--sequence-height');travel=1;releaseHold=0;list.style.removeProperty('--list-y');list.style.removeProperty('position');list.style.removeProperty('transform');root.querySelector('.list-window').style.removeProperty('padding-top');root.querySelector('.list-window').style.removeProperty('padding-bottom');root.querySelector('.list-window').style.removeProperty('min-height');list.style.removeProperty('top');}
   start=Math.max(0,root.getBoundingClientRect().top+window.scrollY);
   sectionReveal.resize(travel+releaseHold,!mobile.matches&&!reduce.matches);
-  if(renderer){const dpr=Math.min(window.devicePixelRatio||1,2);renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
+  if(renderer){const dpr=cappedDpr();renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
    models.setSize(Math.round(w*dpr),Math.round(h*dpr));
    columns=Math.ceil(w/10);gridRows=Math.ceil(h/10);quad.material.uniforms.u_grid.value.set(columns,gridRows);
   }
@@ -71,8 +72,11 @@ export async function initializeServices(root){
  function draw(progress){
   if(!renderer||!limits.length)return;
   const {from,to,limit,done}=transition(progress,limits),u=quad.material.uniforms;
-  models.render([from,to],reduce.matches?0:performance.now()/1000);
-  u.u_from.value=models.textures[from];u.u_to.value=models.textures[to];
+  // Outside the wipe only one service is visible: render just that one (half the GPU work at rest).
+  const [ws,we]=[limit[0]+(limit[1]-limit[0])/Math.max(1,gridRows)-.02,limit[1]+.02];
+  const only=done?to:progress<=ws?from:progress>=we?to:-1;
+  models.render(only<0?[from,to]:[only],reduce.matches?0:performance.now()/1000);
+  u.u_from.value=models.textureOf(only<0?from:only);u.u_to.value=models.textureOf(only<0?to:only);
   u.u_progress.value=progress;u.u_limit.value.set(limit[0],limit[1]);u.u_done.value=done?1:0;
   renderer.render(scene,camera);drawCount++;
  }
@@ -118,6 +122,7 @@ export async function initializeServices(root){
  }
  // Timed swap: the artwork rests fully on one service; a change plays that one wipe from start to end.
  let swap=null;
+ const due=frameGate(30);
  function rest(i){if(i<=0)return 0;if(i>=LAST)return 1;return Math.min(wipeWindow(i-1)[1],i/LAST-1e-4);}
  function startSwap(prev,next){
   if(prev<0||!limits.length){swap=null;return;}
@@ -144,7 +149,7 @@ export async function initializeServices(root){
  try{
   renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'});
   renderer.outputColorSpace=THREE.SRGBColorSpace;
-  models=createServiceModels(THREE,renderer,MODEL_ORDER);
+  models=createServiceModels(THREE,renderer,MODEL_ORDER,{lite:coarsePointer.matches});
   scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
   quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({vertexShader,fragmentShader:wipeFragment,transparent:true,
    uniforms:{u_from:{value:null},u_to:{value:null},u_progress:{value:0},u_limit:{value:new THREE.Vector2()},u_grid:{value:new THREE.Vector2(1,1)},u_done:{value:0}}}));
@@ -166,7 +171,7 @@ export async function initializeServices(root){
  function tick(){
   loop=0;if(destroyed||!inView||!renderer)return;
   const now=performance.now(),dt=Math.min(.05,(now-(lastTickAt||now))/1000);lastTickAt=now;
-  if(!reduce.matches&&!document.hidden){
+  if(!reduce.matches&&!document.hidden&&(swap||due(now))){ // touch devices: 30 fps unless a swap is playing
    if(TIMED_SWAP&&!mobile.matches){visualProgress=swapProgress(now);draw(visualProgress);}
    else if(mobile.matches||scrollProgress===null)draw(mobile.matches?active/LAST:(visualProgress??clamp((window.scrollY-start)/travel)));
    else{
@@ -191,18 +196,14 @@ function createMobileModel(){
  let renderer;
  try{renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});}catch{return null;}
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x000000,0);
- const models=createServiceModels(THREE,renderer,MODEL_ORDER);
- const blit=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({transparent:true}));
- const scene=new THREE.Scene();scene.add(blit);const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
- let index=-1,art=null,raf=0,inView=false;
- const io=new IntersectionObserver(([e])=>{inView=e.isIntersecting;if(inView&&!raf)loop();});
- function size(){if(!art)return;const w=art.clientWidth,h=art.clientHeight,dpr=Math.min(devicePixelRatio||1,2);if(!w||!h)return;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);models.setSize(Math.round(w*dpr),Math.round(h*dpr));}
- function loop(){
+ // Drawn straight to the canvas (no render targets), see-through glass instead of refraction, ≤1.5× resolution, 30 fps
+ const models=createServiceModels(THREE,renderer,MODEL_ORDER,{lite:true}),due=frameGate(30);
+ let index=-1,art=null,raf=0,inView=false,w=0,h=0;
+ const io=new IntersectionObserver(([e])=>{inView=e.isIntersecting;if(inView&&!raf)raf=requestAnimationFrame(loop);});
+ function size(){if(!art)return;const nw=art.clientWidth,nh=art.clientHeight;if(!nw||!nh||(nw===w&&nh===h))return;w=nw;h=nh;renderer.setPixelRatio(cappedDpr(1.5));renderer.setSize(w,h,false);models.setSize(w,h);}
+ function loop(now){
   raf=0;if(index<0||!inView||document.hidden)return;
-  models.render([index],performance.now()/1000);
-  blit.material.map=models.textures[index];blit.material.needsUpdate=true;
-  renderer.clear();renderer.render(scene,cam);
-  art.classList.add('is-live');
+  if(due(now)){models.draw(index,now/1000);art.classList.add('is-live');}
   raf=requestAnimationFrame(loop);
  }
  const ro=new ResizeObserver(size);
@@ -210,11 +211,11 @@ function createMobileModel(){
   canvas,
   attach(row,i){
    art?.classList.remove('is-live');io.disconnect();ro.disconnect();
-   art=row.querySelector('.ms-art');index=i;art.append(canvas);
+   art=row.querySelector('.ms-art');index=i;art.append(canvas);w=h=0;
    ro.observe(art);io.observe(art);size();
   },
   detach(){index=-1;art?.classList.remove('is-live');cancelAnimationFrame(raf);raf=0;},
-  dispose(){this.detach();io.disconnect();ro.disconnect();canvas.remove();blit.geometry.dispose();blit.material.dispose();models.dispose();renderer.dispose();},
+  dispose(){this.detach();io.disconnect();ro.disconnect();canvas.remove();models.dispose();renderer.dispose();},
  };
 }
 function initializeMobileServices(){

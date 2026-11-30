@@ -2,7 +2,7 @@
 // Palette: optional data-colors="rgb(...), rgb(...), …" on the canvas (up to 8), otherwise the defaults below.
 // Draws only while the hero is on screen; reduced motion shows a single still frame.
 import fragment from "./hero-gradient.frag";
-import { reducedMotion, watchVisibility } from "../lib/particles.js";
+import { frameGate, reducedMotion, watchVisibility } from "../lib/particles.js";
 
 const DEFAULT_COLORS = ["rgb(0, 0, 26)", "rgb(0, 67, 250)", "rgb(0, 221, 255)", "rgb(0, 94, 255)", "rgb(0, 255, 255)"];
 
@@ -93,8 +93,9 @@ function initHeroGradient(canvas) {
   new ResizeObserver(resize).observe(canvas);
   resize();
 
+  const due = frameGate(30); // phones: 30 fps — a slow liquid gradient doesn't need 60–120
   const loop = (now) => {
-    draw(now);
+    if (due(now)) draw(now);
     raf = visible && !reducedMotion.matches ? requestAnimationFrame(loop) : 0;
   };
   const play = () => { if (!raf) raf = requestAnimationFrame(loop); };

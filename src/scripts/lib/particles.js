@@ -19,3 +19,25 @@ export const BAYER4 = [
 export function watchVisibility(el, onChange, rootMargin = "100px") {
   new IntersectionObserver(([entry]) => onChange(entry.isIntersecting), { rootMargin }).observe(el);
 }
+
+/** Touch devices (phones, tablets): heavy WebGL runs leaner there (lower resolution, 30 fps). */
+export const coarsePointer = matchMedia("(pointer: coarse)");
+
+/**
+ * Frame limiter for rAF loops: `const due = frameGate(30); … if (!due(now)) return;`.
+ * On touch devices it lets through ~`fps` frames a second (a 120 Hz phone would otherwise draw 4×
+ * as often — that is what heats it up); elsewhere every frame passes.
+ */
+export function frameGate(fps = 30) {
+  const step = 1000 / fps - 2; // tolerance so a 60 Hz display reliably draws every other frame
+  let last = -Infinity;
+  return (now) => {
+    if (!coarsePointer.matches) return true;
+    if (now - last < step) return false;
+    last = now;
+    return true;
+  };
+}
+
+/** Device pixel ratio capped for canvases: full (≤ 2) on desktop, ≤ 1.5 on touch devices. */
+export const cappedDpr = (max = 2) => Math.min(devicePixelRatio || 1, coarsePointer.matches ? Math.min(max, 1.5) : max);

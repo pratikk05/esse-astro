@@ -6,6 +6,8 @@
 // follow the scroll in whole grid rows, so the lines stay pinned to the section.
 // Same page-anchored rows as Tools. Colour matches Tools' fully faded-in line (#8494aa22); about-dissolve.frag paints the same grid.
 
+import { cappedDpr } from "../lib/particles.js";
+
 const HOSTS = ".section-pixel, .about-grid, .logo-grid";
 const LINE = "#8494aa22";
 const WAKE = "#2929fd45";
@@ -45,8 +47,10 @@ function attach(host) {
 
   // k: simulate in the prototype's units (desktop 16px cells zoomed 0.75 → 12px on screen)
   let k = 1, step = 16, w = 0, h = 0, top = 0, hostH = 0, columns = 0, rows = 0, lift = 0;
-  let nodes = [], waves = [], frame = 0, visible = false;
+  let nodes = [], waves = [], frame = 0, visible = false, near = false, built = "";
 
+  // The canvas only holds pixels while its section is near the screen (see the "near" observer);
+  // eight full-height retina canvases at once was enough to make phones reload the page.
   function build() {
     k = mobile.matches ? 1 : 0.75;
     step = 12 / k;
@@ -55,8 +59,11 @@ function attach(host) {
     lift = pagePhase(section);
     canvas.style.top = `${-lift}px`;
     const ch = Math.min(hostH + 12, innerHeight + PAD * 2);
-    if (!cw || !ch) return false;
-    const d = Math.min(devicePixelRatio || 1, 2);
+    if (!cw || !ch || !near) return false;
+    const d = cappedDpr();
+    const sig = `${cw}x${ch}@${d}/${k}`;
+    if (sig === built && nodes.length) return true; // same size: keep the canvas (no realloc)
+    built = sig;
     canvas.style.height = `${ch}px`;
     canvas.width = Math.round(cw * d);
     canvas.height = Math.round(ch * d);
@@ -165,6 +172,13 @@ function attach(host) {
     visible = e.isIntersecting;
     if (visible && !loop) loop = requestAnimationFrame(tick);
   }).observe(host);
+  // Allocate the canvas a screen ahead of the section; free it again once it is well out of view.
+  new IntersectionObserver(([e]) => {
+    near = e.isIntersecting;
+    if (near) return resize();
+    cancelAnimationFrame(frame); frame = 0;
+    canvas.width = canvas.height = 0; nodes = []; waves = []; built = "";
+  }, { rootMargin: "100% 0px" }).observe(host);
   new ResizeObserver(resize).observe(host);
   addEventListener("resize", resize);
   mobile.addEventListener("change", resize);

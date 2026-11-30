@@ -35,8 +35,7 @@ function pixelEdge(over) {
     dpr = Math.min(devicePixelRatio, 2);
     w = over.clientWidth;
     h = Math.round(canvas.clientHeight);
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; } // no needless re-allocation
     color = getComputedStyle(over).backgroundColor;
     last = -1;
   };

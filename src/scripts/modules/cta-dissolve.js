@@ -27,8 +27,8 @@ function init(scene) {
     dpr = Math.min(devicePixelRatio, 2);
     w = stage.clientWidth;
     h = stage.clientHeight;
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
+    // only re-allocate the canvas when its size really changed (resize/ResizeObserver fire often)
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
     top = scene.getBoundingClientRect().top + scrollY;
     travel = Math.max(1, scene.offsetHeight - h);
     // where the button sits in the stage (0 top → 1 bottom): it is live once the veil has cleared it

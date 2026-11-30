@@ -5,6 +5,7 @@
 //  • Last 1.1 viewports: the stage dissolves through a pixel mask, revealing <Stats /> underneath
 // Reduced motion / no WebGL: no smoothing, and the stage simply fades out instead of dissolving.
 import gsap from "gsap";
+import { frameGate } from "../lib/particles.js";
 
 const STORY_END = 0.73; // story progress reached when the dissolve starts
 const DISSOLVE_VH = 1.1; // viewports of scroll the dissolve takes
@@ -137,8 +138,13 @@ function initAboutScene(sceneEl) {
   new ResizeObserver(measure).observe(document.body); // content above may change height
 
   // Only animate while the scene (or the start of Stats) is on screen
+  // (leaving it also frees the TV's dissolve buffer)
   let active = false;
-  new IntersectionObserver(([entry]) => (active = entry.isIntersecting), { rootMargin: "100px" }).observe(sceneEl);
+  new IntersectionObserver(([entry]) => {
+    active = entry.isIntersecting;
+    if (!active) gl?.release?.();
+  }, { rootMargin: "100px" }).observe(sceneEl);
+  const due = frameGate(30); // phones: the idle screen effects (grain, roll bar) redraw at 30 fps
 
   // Mouse tilt: the TV leans toward the cursor (desktop / fine pointers only, not reduced motion).
   // Smoothed here; the canvas redraws only while the tilt is still settling.
@@ -199,7 +205,8 @@ function initAboutScene(sceneEl) {
       }
     }
     const live = gl?.tick?.(now); // the TV screen animates (power-on, grain, roll bar, flicker)
-    if (gl && (p !== lastGlP || t !== lastGlT || tilting || live || gl.dirty?.())) {
+    const moved = p !== lastGlP || t !== lastGlT || tilting;
+    if (gl && (moved || (live && due(now)) || gl.dirty?.())) {
       lastGlP = p;
       lastGlT = t;
       // TV settles into place (0.04 → 0.16) just before the card has fully arrived (0.10 → 0.18)
