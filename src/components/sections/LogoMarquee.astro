@@ -74,6 +74,7 @@ const logos = clients.map(([file, name, ratio]) => {
     @media (width < 37.5rem) {
       .logo-section .padding-y-90 {
         padding-top: 2.3125rem; /* Figma mobile: 37px from hero to tiles */
+        padding-bottom: 1.5rem; /* tighter hand-off into About on phones */
       }
     }
     .logo-marquee {
@@ -108,7 +109,7 @@ const logos = clients.map(([file, name, ratio]) => {
         --gap: 0.25rem;
         --tile-w: 7.5rem;
         --tile-h: 5.25rem;
-        --logo-scale: 0.42; /* Figma mobile: marks ~35–45px wide, ~10px tall */
+        --logo-scale: 0.6; /* mobile: marks a little larger than the Figma 0.42 so they read at a glance */
       }
     }
     .logo-tile {

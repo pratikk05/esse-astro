@@ -204,6 +204,13 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
         transition: none;
       }
     }
+    /* Phones / tablets: the menu panel itself covers the whole screen, so no blur underneath — blurring
+       the page first made the screen look blank before the panel wiped in. */
+    @media (width < 62rem) {
+      .menu-backdrop {
+        display: none;
+      }
+    }
     /* ---------- Bar ---------- */
     /* Light pages (theme="light"): darken the dark-hero nav */
     :global(.site-header.is-light .nav-logo-light path[fill="white"]) {
@@ -247,7 +254,8 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
       right: 16px;
     }
 
-    /* START A PROJECT (default: white / black text; open: black / white text, 4px radius).
+    /* START A PROJECT (default: white / black text; open: black / white text). 2px radius in both states,
+       same as the menu toggle (closed box here, open X box in menu-close-*.svg).
        Light grey border keeps the white buttons visible over white sections. */
     .nav-cta-button {
       text-box: trim-both cap alphabetic;
@@ -255,6 +263,7 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
       height: 28px;
       padding: 8px 16px;
       border: 1px solid var(--color-grey-20);
+      border-radius: 2px;
       background-color: var(--color-white);
       color: var(--color-black);
       text-decoration: none;
@@ -271,6 +280,7 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
     }
     .menu-toggle-closed {
       border: 1px solid var(--color-grey-20);
+      border-radius: 2px;
       background-color: var(--color-white);
     }
     .menu-toggle-open {

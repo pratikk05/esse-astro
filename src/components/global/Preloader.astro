@@ -369,7 +369,7 @@
       if (!gradientAt) document.addEventListener("uniflow:gradient-ready", () => (gradientAt = performance.now()), { once: true });
       // hold until the bloom is well under way (it runs ~5s; open at ~2.6s, the rest finishes as the
       // dots dissolve) — the preloader's own timing (min hold, load) usually covers most of this
-      const BLOOM_HOLD = reduce ? 0 : marks ? 2600 : 900;
+      const BLOOM_HOLD = reduce ? 0 : marks ? 2600 : 120; // page transitions have no bloom: open as soon as it's drawn
       const gradientSettled = (now: number) => gradientAt === -1 || (gradientAt > 0 && now - gradientAt > BLOOM_HOLD);
       let shown = 0, start = 0, dissolveAt = 0, done = false, revealed = false, last = 0;
       if (marks) {

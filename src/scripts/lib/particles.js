@@ -39,5 +39,8 @@ export function frameGate(fps = 30) {
   };
 }
 
-/** Device pixel ratio capped for canvases: full (≤ 2) on desktop, ≤ 1.5 on touch devices. */
-export const cappedDpr = (max = 2) => Math.min(devicePixelRatio || 1, coarsePointer.matches ? Math.min(max, 1.5) : max);
+/** Low-end machine (≤ 4 CPU threads or ≤ 4 GB memory, where the browser reports it): canvases run leaner. */
+export const lowEnd = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+
+/** Device pixel ratio capped for canvases: full (≤ 2) on desktop, ≤ 1.5 on touch devices and low-end machines. */
+export const cappedDpr = (max = 2) => Math.min(devicePixelRatio || 1, coarsePointer.matches || lowEnd ? Math.min(max, 1.5) : max);

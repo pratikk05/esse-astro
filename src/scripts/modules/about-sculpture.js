@@ -4,22 +4,38 @@
 // A realistic, aged set after the reference poster: worn dark-grey cabinet (procedural texture), thick rounded
 // bezel, slightly domed glowing screen, FUSE knob and a slim control strip, deep tube housing.
 // Everything is built from primitives — no model download, nothing to license.
-// The screen is a canvas texture that "changes channel" with the conversation (setChannel):
-//   0 — the problem: no signal (live grain)   1 — the answer: a website builds itself, block by block (live)
+// The old set's screen is a canvas texture that "changes channel" with the scroll story (setChannel):
+//   0 — opening: the Uniflow logo bouncing around like an old DVD-player screensaver
+//   1 — the problem: a 1996 homepage loading over dial-up (rainbow title, marquee, under construction, counter)
+//   2 — the answer: the set spins into a modern laptop (MacBook model, see LAPTOP_MODEL) whose lid opens on a
+//       modern 3D site that follows the visitor's pointer (createModernScreen). Without the morph, the CRT shows a
+//       website building itself block by block instead.
 // Rendering (three r173): anti-aliased, ACES filmic, lit by a baked reflection room (one-time cost). It redraws
 // on scroll / mouse tilt, and ~30fps for the live screen only while the scene is on screen. During the About → Stats dissolve the frame goes
 // through a multisampled target and the box-filling mask (about-dissolve.frag).
 import {
-  ACESFilmicToneMapping, BackSide, BoxGeometry, CanvasTexture, Color, CubeCamera, CylinderGeometry, DoubleSide,
+  ACESFilmicToneMapping, BackSide, Box3, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor, BoxGeometry, CanvasTexture, Color, CubeCamera, CylinderGeometry, DoubleSide,
   ExtrudeGeometry, GLSL3, Group, HalfFloatType, LinearFilter, Mesh, MeshBasicMaterial, MeshStandardMaterial,
   OrthographicCamera, PerspectiveCamera, PlaneGeometry, PMREMGenerator, PointLight, RGBAFormat, RingGeometry,
   Scene, ShaderMaterial, Shape, SpotLight, Vector2, WebGLCubeRenderTarget, WebGLRenderTarget,
-  WebGLRenderer, SRGBColorSpace, LinearSRGBColorSpace,
+  WebGLRenderer, SRGBColorSpace, LinearSRGBColorSpace, Vector3,
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import dissolveFragment from "./about-dissolve.frag";
-import { cappedDpr, coarsePointer } from "../lib/particles.js";
+import { cappedDpr, coarsePointer, lowEnd } from "../lib/particles.js";
 
+// Which object sits on the stage: "mac" (beige compact computer, 1980s) or "tv" (the dark CRT set).
+// To go back to the TV, set this to "tv". To compare without editing, add ?model=tv or ?model=mac to the URL.
+const MODEL = "mac";
+// On the second beat ("how we help") the old set spins and turns into a modern laptop, lid opening.
+// Set to false to keep the old set on screen the whole time (or add ?morph=0 to the URL to compare).
+const MORPH = true;
+const MORPH_S = 1.25; // seconds for the turn → lid → screen-on sequence (twice as fast when the visitor scrolls on quickly)
+const MAX_PIXELS = 3.2e6; // drawing-buffer budget (≈ 2560×1250): 4K / 5K screens render at a lower ratio instead of 4× the work
+// The modern laptop: "MacBook Pro M3 16 inch 2024" by jackbaeten (sketchfab.com/jackbaeten), CC BY 4.0 —
+// repacked to /models/macbook.glb (quantized, 4 MB). Until it has loaded (or if it
+// fails) a simple built-in laptop stands in.
+const LAPTOP_MODEL = "/models/macbook.glb";
 const PIXEL_SIZE = 12; // dissolve box size (CSS px) — one box of the stage line grid
 const ENV = { intensity: 1.1, highlight: "#d9d4cc" }; // neutral warm ring light, so the grey stays grey
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -43,6 +59,27 @@ function makeCanvas(w, h) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
+  return c;
+}
+
+// The Uniflow wordmark (the footer SVG), loaded once and shared by both screens
+let wordmark = null;
+const wordmarkWaiters = [];
+function loadWordmark(fn) {
+  if (wordmark?.complete && wordmark.naturalWidth) return fn(wordmark);
+  wordmarkWaiters.push(fn);
+  if (wordmark) return;
+  wordmark = new Image();
+  wordmark.onload = () => wordmarkWaiters.splice(0).forEach((f) => f(wordmark));
+  wordmark.src = "/images/footer-wordmark.svg";
+}
+function tintImage(img, col, w, h) {
+  const c = makeCanvas(w, h);
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0, w, h);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = col;
+  g.fillRect(0, 0, w, h);
   return c;
 }
 
@@ -236,6 +273,172 @@ function createScreen(reduced) {
     g.fillRect(0, 0, 4, 160);
   }
 
+  // ---- Channel 0: screensaver — the wordmark drifts and bounces off the edges, changing colour on each hit
+  const DVD_COLORS = ["#5a66ff", "#1bdbce", "#ffffff", "#ff6a3d", "#f5d90a", "#b47bff"];
+  const LW = 250, LH = Math.round((250 * 313.8) / 1384);
+  let logoTints = null;
+  loadWordmark((img) => {
+    logoTints = DVD_COLORS.map((col) => tintImage(img, col, LW, LH));
+    if (channel === 0) onChange();
+  });
+  const bounce = (v, range) => { const m = v % (2 * range); return m < range ? m : 2 * range - m; };
+  function drawDvd(g, t) {
+    g.fillStyle = "#04050a";
+    g.fillRect(0, 0, SW, SH);
+    const M = 50; // clear of the tube's dark corners
+    const rx = SW - 2 * M - LW, ry = SH - 2 * M - LH;
+    const ux = t * 150 + 40, uy = t * 112 + 90;
+    const x = M + bounce(ux, rx), y = M + bounce(uy, ry);
+    const col = (Math.floor(ux / rx) + Math.floor(uy / ry)) % DVD_COLORS.length;
+    g.save();
+    g.shadowColor = DVD_COLORS[col];
+    g.shadowBlur = 22;
+    if (logoTints) g.drawImage(logoTints[col], x, y);
+    else {
+      g.font = `800 ${LH}px "42 Dotsans", Helvetica, Arial, sans-serif`;
+      g.fillStyle = DVD_COLORS[col];
+      g.fillText("uniflow", x, y + LH * 0.85);
+    }
+    g.restore();
+  }
+
+  // ---- Channel 1: a 1996 homepage, loading progressively over dial-up, then alive with blink / marquee
+  const SUNSET = makeCanvas(64, 36); // the "photo", drawn at GIF resolution and shown with chunky pixels
+  {
+    const g = SUNSET.getContext("2d");
+    const sky = g.createLinearGradient(0, 0, 0, 36);
+    sky.addColorStop(0, "#1a1a8c"); sky.addColorStop(0.55, "#ff5a9a"); sky.addColorStop(0.8, "#ffb347");
+    g.fillStyle = sky; g.fillRect(0, 0, 64, 36);
+    g.fillStyle = "#ffe66b"; g.beginPath(); g.arc(40, 24, 7, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#2b1650"; g.beginPath(); g.moveTo(0, 36); g.lineTo(0, 24); g.lineTo(12, 16); g.lineTo(22, 25); g.lineTo(34, 18); g.lineTo(50, 28); g.lineTo(64, 21); g.lineTo(64, 36); g.fill();
+    g.fillStyle = "#13092b"; g.fillRect(0, 31, 64, 5);
+  }
+  const bevel = (g, x, y, w, h, inset = false) => {
+    g.fillStyle = "#c0c0c0"; g.fillRect(x, y, w, h);
+    g.fillStyle = inset ? "#808080" : "#ffffff"; g.fillRect(x, y, w, 2); g.fillRect(x, y, 2, h);
+    g.fillStyle = inset ? "#ffffff" : "#404040"; g.fillRect(x, y + h - 2, w, 2); g.fillRect(x + w - 2, y, 2, h);
+  };
+  const TIMES = '"Times New Roman", Times, serif';
+  const MARQUEE = "*** Welcome to our Home Page *** Best viewed in 800x600 *** Sign our Guestbook! *** You are cool ***";
+  const LOAD = 4.6; // seconds until "Document: Done"
+  function drawRetro(g, lt, t) {
+    lt %= 16; // reloads now and then
+    const on = (s) => lt >= s;
+    const ease = (s, d = 0.25) => Math.min(1, Math.max(0, (lt - s) / d));
+    g.fillStyle = "#c0c0c0";
+    g.fillRect(0, 0, SW, SH);
+    // window title bar
+    const tb = g.createLinearGradient(40, 0, SW - 40, 0);
+    tb.addColorStop(0, "#000080"); tb.addColorStop(1, "#1084d0");
+    g.fillStyle = tb; g.fillRect(40, 40, SW - 80, 34);
+    g.font = "bold 19px Arial, sans-serif"; g.fillStyle = "#fff";
+    g.fillText("Welcome!!! - Web Browser", 52, 64);
+    for (let i = 0; i < 3; i++) bevel(g, SW - 140 + i * 32, 45, 28, 24);
+    // toolbar + throbber
+    ["Back", "Forward", "Reload", "Home"].forEach((label, i) => {
+      bevel(g, 44 + i * 92, 80, 86, 34);
+      g.fillStyle = i < 2 ? "#808080" : "#000"; g.font = "16px Arial, sans-serif";
+      g.fillText(label, 54 + i * 92, 103);
+    });
+    bevel(g, SW - 100, 80, 56, 34, true);
+    g.fillStyle = "#000080";
+    for (let i = 0; i < 3; i++) {
+      const a = (lt < LOAD ? t * 6 : 0) + i * 2.1;
+      g.fillRect(SW - 74 + Math.cos(a) * 12 - 3, 97 + Math.sin(a) * 9 - 3, 6, 6);
+    }
+    // location bar
+    g.fillStyle = "#000"; g.font = "15px Arial, sans-serif"; g.fillText("Location:", 44, 140);
+    bevel(g, 118, 122, SW - 162, 26, true);
+    g.fillStyle = "#fff"; g.fillRect(120, 124, SW - 166, 22);
+    g.fillStyle = "#000"; g.font = '15px "Courier New", monospace';
+    g.fillText("http://www.uniflow.com/~studio/index.htm", 126, 140);
+
+    // page
+    const PX = 44, PY = 156, PW = SW - 88, PH = SH - 156 - 72;
+    g.save();
+    g.beginPath(); g.rect(PX, PY, PW, PH); g.clip();
+    g.fillStyle = "#fffdf0"; g.fillRect(PX, PY, PW, PH);
+    g.fillStyle = "rgba(0,0,128,0.05)";
+    for (let y = PY; y < PY + PH; y += 16) for (let x = PX + ((y / 16) % 2) * 8; x < PX + PW; x += 16) g.fillRect(x, y, 3, 3);
+    if (on(0.4)) { // rainbow title
+      const title = "Welcome to UNIFLOW!!!";
+      g.font = `bold 38px ${TIMES}`;
+      let x = PX + (PW - g.measureText(title).width) / 2;
+      [...title].forEach((ch, i) => {
+        g.fillStyle = `hsl(${(i * 24 + t * 160) % 360} 90% 42%)`;
+        g.fillText(ch, x, PY + 44);
+        x += g.measureText(ch).width;
+      });
+    }
+    if (on(0.8)) { // marquee
+      g.fillStyle = "#000080"; g.fillRect(PX, PY + 58, PW, 30);
+      g.font = `bold 18px "Courier New", monospace`; g.fillStyle = "#ffff00";
+      const w = g.measureText(MARQUEE).width;
+      g.fillText(MARQUEE, PX + PW - ((t * 110) % (w + PW)), PY + 79);
+    }
+    if (on(1.1)) { // links
+      ["Home", "About Us", "Our Work", "Cool Links", "Guestbook"].forEach((label, i) => {
+        if (!on(1.1 + i * 0.12)) return;
+        const y = PY + 128 + i * 34;
+        g.font = `22px ${TIMES}`;
+        g.fillStyle = i === 3 ? "#551a8b" : "#0000ee";
+        g.fillText("» " + label, PX + 16, y);
+        const w = g.measureText("» " + label).width;
+        g.fillRect(PX + 34, y + 3, w - 18, 2);
+        if (i === 2 && Math.floor(t * 2.5) % 2 === 0) {
+          g.fillStyle = "#ff0000"; g.font = `bold 16px Arial, sans-serif`;
+          g.fillText("NEW!", PX + 22 + w, y - 6);
+        }
+      });
+    }
+    if (on(1.3)) { // photo, arriving line by line
+      const x = PX + 236, y = PY + 102, w = 290, h = 163;
+      g.fillStyle = "#808080"; g.fillRect(x - 3, y - 3, w + 6, h + 6);
+      g.fillStyle = "#d8d8d8"; g.fillRect(x, y, w, h);
+      const rows = Math.floor(ease(1.3, 3.2) * 36);
+      g.imageSmoothingEnabled = false;
+      if (rows > 0) g.drawImage(SUNSET, 0, 0, 64, rows, x, y, w, (h * rows) / 36);
+      g.fillStyle = "#000"; g.font = `italic 15px ${TIMES}`;
+      g.fillText(rows < 36 ? `sunset.gif (${Math.round((rows / 36) * 34)} of 34 KB)` : "sunset.gif - our office view!", x, y + h + 20);
+      // "mail me" envelope, bobbing
+      const ex = x + w + 22, ey = y + 34 + Math.sin(t * 4) * 6;
+      g.fillStyle = "#ffffff"; g.fillRect(ex, ey, 64, 42);
+      g.strokeStyle = "#000"; g.lineWidth = 2; g.strokeRect(ex, ey, 64, 42);
+      g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex + 32, ey + 24); g.lineTo(ex + 64, ey); g.stroke();
+      g.fillStyle = "#0000ee"; g.font = `17px ${TIMES}`; g.fillText("Mail us!", ex, ey + 66);
+    }
+    if (on(1.6)) { // under construction stripe
+      const y = PY + 292, h = 30;
+      g.save(); g.beginPath(); g.rect(PX, y, PW, h); g.clip();
+      g.fillStyle = "#ffd400"; g.fillRect(PX, y, PW, h);
+      g.fillStyle = "#111";
+      const off = (t * 40) % 40;
+      for (let x = PX - 60 + off; x < PX + PW + 40; x += 40) {
+        g.beginPath(); g.moveTo(x, y + h); g.lineTo(x + 20, y + h); g.lineTo(x + 40, y); g.lineTo(x + 20, y); g.fill();
+      }
+      g.restore();
+      g.fillStyle = "#ffd400"; g.fillRect(PX + PW / 2 - 150, y + 2, 300, h - 4);
+      g.fillStyle = "#000"; g.font = "bold 19px Arial, sans-serif";
+      g.fillText("UNDER CONSTRUCTION", PX + PW / 2 - 118, y + 22);
+    }
+    if (on(2.0)) { // hit counter
+      const y = PY + 330;
+      g.fillStyle = "#000"; g.font = `18px ${TIMES}`;
+      g.fillText("You are visitor #", PX + 150, y + 4);
+      const n = String(1997 + Math.floor(Math.max(0, lt - 2) * 1.5)).padStart(6, "0");
+      [...n].forEach((d, i) => {
+        g.fillStyle = "#000"; g.fillRect(PX + 290 + i * 22, y - 16, 20, 26);
+        g.fillStyle = "#39ff14"; g.font = 'bold 20px "Courier New", monospace';
+        g.fillText(d, PX + 294 + i * 22, y + 3);
+      });
+    }
+    g.restore();
+    // status bar
+    bevel(g, 44, SH - 70, SW - 88, 28, true);
+    g.fillStyle = "#000"; g.font = "15px Arial, sans-serif";
+    g.fillText(lt < LOAD ? `Connecting... ${Math.round(Math.min(1, lt / LOAD) * 48)} KB of 48 KB (28.8 Kbps)` : "Document: Done", 52, SH - 50);
+  }
+
   let channel = 0;
   let channelAt = 0; // when the current channel came on — the build restarts from an empty grid
   let onChange = () => {};
@@ -288,17 +491,13 @@ function createScreen(reduced) {
     const t = now / 1000;
     ctx.imageSmoothingEnabled = false;
     if (channel === 0) {
-      ctx.drawImage(grain[Math.floor(t * 24) % grain.length], 0, 0, SW, SH);
-      // vertical-hold band rolling down
+      drawDvd(ctx, t);
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(band, 0, ((t * 140) % (SH + 160)) - 160, SW, 160);
-      const jx = Math.round(Math.sin(t * 37) * 2), flick = 0.85 + Math.random() * 0.15;
-      ctx.globalAlpha = flick;
-      ctx.fillStyle = "rgba(10,12,20,0.8)";
-      ctx.fillRect(SW / 2 - 170 + jx, SH / 2 - 46, 340, 82);
-      glowText(ctx, "NO SIGNAL", SW / 2 - 146 + jx, SH / 2 + 14, 56);
-      ctx.globalAlpha = 1;
-      osd(ctx, "CH 001");
+      ctx.drawImage(band, 0, ((t * 50) % (SH + 160)) - 160, SW, 160);
+    } else if (channel === 1) {
+      drawRetro(ctx, reduced ? 6 : (now - channelAt) / 1000, t);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(band, 0, ((t * 50) % (SH + 160)) - 160, SW, 160);
     } else {
       ctx.imageSmoothingEnabled = true;
       const jy = Math.sin(t * 2.1) * 1.2 + (Math.random() < 0.03 ? 3 : 0);
@@ -316,7 +515,7 @@ function createScreen(reduced) {
       ctx.fillStyle = "#000";
       ctx.fillRect(0, 0, SW, SH);
       ctx.globalAlpha = 1;
-      osd(ctx, "CH 002");
+      osd(ctx, "CH 003");
     }
     ctx.imageSmoothingEnabled = true;
   }
@@ -353,19 +552,174 @@ function createScreen(reduced) {
   };
 }
 
-// Aged plastic: procedural colour / roughness / bump maps (grain, smudges, scratches, dust, worn edges)
-function makeWornMaps() {
+// ---------------------------------------------------------------------------------------------
+// The modern site on the laptop: a 1240×800 canvas (the MacBook panel's proportions). Dark page, nav with a
+// hover-able CTA, headline reveal, and a 3D dot globe that turns toward the pointer while dots scatter
+// around the cursor. The pointer is the visitor's own (mirrored onto the screen); on touch devices
+// the cursor drifts on its own.
+const MW = 1240, MH = 800;
+const SANS = '"42 Dotsans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+function createModernScreen(reduced) {
+  const canvas = makeCanvas(MW, MH);
+  const g = canvas.getContext("2d");
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.anisotropy = 8;
+  let logo = null;
+  loadWordmark((img) => (logo = tintImage(img, "#ffffff", 150, 34)));
+
+  // Fibonacci sphere
+  const N = 520, pts = [];
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963;
+    pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+  }
+  const blue = [41, 41, 253], teal = [27, 219, 206];
+  const auto = coarsePointer.matches;
+  let startAt = -1e9, last = -1, revealDelay = 0.7;
+  let mx = 0, my = 0, cx = MW / 2, cy = MH / 2, hover = 0, rot = 0;
+  const e3 = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const pill = (x, y, w, h, fill, stroke) => {
+    g.beginPath(); g.roundRect(x, y, w, h, h / 2);
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); }
+  };
+
+  function draw(now) {
+    const t = now / 1000;
+    const r = reduced ? 10 : (now - startAt) / 1000 - revealDelay; // reveal starts as the panel lights up
+    if (auto) { mx = Math.sin(t * 0.7) * 0.28; my = Math.sin(t * 1.1) * 0.2; }
+    cx += ((mx + 0.5) * MW - cx) * 0.22;
+    cy += ((my + 0.5) * MH - cy) * 0.22;
+
+    const bg = g.createRadialGradient(MW * 0.72, MH * 0.5, 40, MW * 0.6, MH * 0.5, MW * 0.75);
+    bg.addColorStop(0, "#14143a"); bg.addColorStop(1, "#05050c");
+    g.fillStyle = bg; g.fillRect(0, 0, MW, MH);
+    g.fillStyle = "rgba(255,255,255,0.035)";
+    for (let x = 0; x <= MW; x += 62) g.fillRect(x, 0, 1, MH);
+    for (let y = 0; y <= MH; y += 62) g.fillRect(0, y, MW, 1);
+
+    // globe
+    const k = e3(r / 1.1);
+    const R = 235 * (0.6 + 0.4 * k), gx = 880, gy = 420;
+    rot += 0.006;
+    const ry = rot + (cx / MW - 0.5) * 1.6, rx = 0.3 + (cy / MH - 0.5) * 1.1;
+    const cyr = Math.cos(ry), syr = Math.sin(ry), cxr = Math.cos(rx), sxr = Math.sin(rx);
+    for (const [x0, y0, z0] of pts) {
+      const x1 = x0 * cyr + z0 * syr, z1 = -x0 * syr + z0 * cyr;
+      const y2 = y0 * cxr - z1 * sxr, z2 = y0 * sxr + z1 * cxr;
+      const f = 900 / (900 - z2 * R);
+      let sx = gx + x1 * R * f, sy = gy + y2 * R * f;
+      const dx = sx - cx, dy = sy - cy, d = Math.hypot(dx, dy);
+      if (d < 120 && d > 0.01) { const push = (120 - d) * 0.55; sx += (dx / d) * push; sy += (dy / d) * push; }
+      const depth = (z2 + 1) / 2, mix = (y0 + 1) / 2;
+      const c = blue.map((b, i) => Math.round(b + (teal[i] - b) * mix));
+      g.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.25 + 0.75 * depth) * k})`;
+      const sz = 2 + 3.2 * depth;
+      g.fillRect(sx - sz / 2, sy - sz / 2, sz, sz);
+    }
+    g.save();
+    g.globalAlpha = 0.18 * k;
+    g.strokeStyle = "#ffffff"; g.lineWidth = 1.5;
+    g.beginPath(); g.ellipse(gx, gy, R * 1.32, R * 0.36, -0.28 + (cy / MH - 0.5) * 0.3, 0, Math.PI * 2); g.stroke();
+    g.restore();
+
+    // nav
+    g.globalAlpha = e3(r / 0.5);
+    if (logo) g.drawImage(logo, 70, 70);
+    g.font = `500 21px ${SANS}`; g.fillStyle = "#9a9ab8";
+    ["Work", "Services", "Studio", "Journal"].forEach((l, i) => g.fillText(l, 520 + i * 118, 95));
+    const bx = MW - 270, by = 60, bw = 200, bh = 52;
+    const over = cx > bx && cx < bx + bw && cy > by && cy < by + bh;
+    hover += ((over ? 1 : 0) - hover) * 0.25;
+    pill(bx, by, bw, bh, hover > 0.5 ? "#ffffff" : "#2929fd");
+    g.fillStyle = hover > 0.5 ? "#2929fd" : "#ffffff"; g.font = `600 20px ${SANS}`;
+    g.fillText("Start a project", bx + 34, by + 33);
+    g.globalAlpha = 1;
+
+    // headline, line by line out of a mask
+    const line = (text, y, delay, fill) => {
+      const p = e3((r - delay) / 0.7);
+      if (p <= 0) return;
+      g.save();
+      g.beginPath(); g.rect(60, y - 92, 720, 112); g.clip();
+      g.font = `700 86px ${SANS}`; g.fillStyle = fill;
+      g.fillText(text, 70, y + (1 - p) * 100);
+      g.restore();
+    };
+    line("Websites that", 300, 0.15, "#ffffff");
+    const grad = g.createLinearGradient(70, 0, 640, 0);
+    grad.addColorStop(0, "#6f78ff"); grad.addColorStop(1, "#1bdbce");
+    line("hold attention.", 396, 0.27, grad);
+    const sub = e3((r - 0.5) / 0.6);
+    g.globalAlpha = sub;
+    g.font = `400 24px ${SANS}`; g.fillStyle = "#8f8fae";
+    g.fillText("Fast, 3D-rich sites for brands that refuse", 72, 470 + (1 - sub) * 20);
+    g.fillText("to look ordinary.", 72, 504 + (1 - sub) * 20);
+    pill(72, 548 + (1 - sub) * 20, 196, 58, "#2929fd");
+    pill(284, 548 + (1 - sub) * 20, 186, 58, null, "rgba(255,255,255,0.35)");
+    g.fillStyle = "#fff"; g.font = `600 20px ${SANS}`;
+    g.fillText("View work  →", 104, 584 + (1 - sub) * 20);
+    g.fillText("Book a call", 326, 584 + (1 - sub) * 20);
+    // stat chips
+    g.font = `500 17px "JetBrains Mono", Jetbrainsmono, ui-monospace, monospace`;
+    [["98", "PERFORMANCE"], ["0.8s", "LCP"], ["60fps", "WEBGL"]].forEach(([a, b], i) => {
+      const x = 72 + i * 200, y = 690;
+      g.fillStyle = "#1bdbce"; g.fillRect(x, y - 12, 8, 8);
+      g.fillStyle = "#ffffff"; g.fillText(a, x + 18, y - 2);
+      g.fillStyle = "#6e6e8c"; g.fillText(b, x + 18 + g.measureText(a + " ").width, y - 2);
+    });
+    g.globalAlpha = 1;
+
+    // cursor
+    const ring = 18 + hover * 12;
+    g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, ring, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc((mx + 0.5) * MW, (my + 0.5) * MH, 4, 0, Math.PI * 2); g.fill();
+    texture.needsUpdate = true;
+  }
+
+  return {
+    texture,
+    start(now, delay = 0.7) { startAt = now; revealDelay = delay; draw(now); },
+    pointer(x, y) { if (!auto) { mx = x; my = y; } },
+    /** Redraw (~60fps desktop, ~30fps touch); true when a frame was drawn. */
+    tick(now) {
+      if (reduced && last >= 0) return false;
+      if (now - last < (auto ? 33 : 16)) return false;
+      last = now;
+      draw(now);
+      return true;
+    },
+  };
+}
+
+// Aged plastic: procedural colour / roughness / bump maps (grain, smudges, scratches, dust, worn edges).
+// The default palette is the TV's dark grey; AGED_BEIGE is the yellowed platinum of an old computer.
+const DARK_GREY = {
+  base: "#3b3c3e", grain: 14,
+  smudgeDark: "rgba(10,10,10,0.18)", smudgeLight: "rgba(120,118,112,0.12)",
+  scratch: (a) => `rgba(160,160,155,${a})`, dust: (a) => `rgba(200,198,190,${a})`,
+  edge: "rgba(150,148,142,0.14)",
+};
+const AGED_BEIGE = {
+  base: "#c2b393", grain: 10,
+  smudgeDark: "rgba(120,96,52,0.16)", smudgeLight: "rgba(236,230,212,0.18)", // tobacco yellowing / sun-faded
+  scratch: (a) => `rgba(110,100,80,${a * 0.8})`, dust: (a) => `rgba(90,80,62,${a * 0.7})`,
+  edge: "rgba(176,146,88,0.2)", // edges yellow most
+};
+function makeWornMaps(pal = DARK_GREY) {
   const N = 512;
   const color = makeCanvas(N, N), rough = makeCanvas(N, N);
   const c = color.getContext("2d"), r = rough.getContext("2d");
-  c.fillStyle = "#3b3c3e";
+  c.fillStyle = pal.base;
   c.fillRect(0, 0, N, N);
   r.fillStyle = "#a8a8a8";
   r.fillRect(0, 0, N, N);
   // fine grain
   const img = c.getImageData(0, 0, N, N), rimg = r.getImageData(0, 0, N, N);
   for (let i = 0; i < img.data.length; i += 4) {
-    const n = (Math.random() - 0.5) * 14;
+    const n = (Math.random() - 0.5) * pal.grain;
     img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n;
     const m = (Math.random() - 0.5) * 40;
     rimg.data[i] += m; rimg.data[i + 1] += m; rimg.data[i + 2] += m;
@@ -377,7 +731,7 @@ function makeWornMaps() {
     const x = Math.random() * N, y = Math.random() * N, rad = 20 + Math.random() * 90;
     const g = c.createRadialGradient(x, y, 0, x, y, rad);
     const dark = Math.random() < 0.6;
-    g.addColorStop(0, dark ? "rgba(10,10,10,0.18)" : "rgba(120,118,112,0.12)");
+    g.addColorStop(0, dark ? pal.smudgeDark : pal.smudgeLight);
     g.addColorStop(1, "rgba(0,0,0,0)");
     c.fillStyle = g;
     c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
@@ -387,10 +741,10 @@ function makeWornMaps() {
     r.fillStyle = gr;
     r.fillRect(x - rad, y - rad, rad * 2, rad * 2);
   }
-  // scratches (light on colour, glossier on roughness)
+  // scratches (on colour, glossier on roughness)
   for (let i = 0; i < 70; i++) {
     const x = Math.random() * N, y = Math.random() * N, len = 8 + Math.random() * 60, a = Math.random() * Math.PI;
-    c.strokeStyle = `rgba(160,160,155,${0.08 + Math.random() * 0.18})`;
+    c.strokeStyle = pal.scratch(0.08 + Math.random() * 0.18);
     c.lineWidth = Math.random() < 0.8 ? 0.6 : 1.2;
     c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); c.stroke();
     r.strokeStyle = "rgba(40,40,40,0.5)";
@@ -399,15 +753,15 @@ function makeWornMaps() {
   }
   // dust specks
   for (let i = 0; i < 500; i++) {
-    c.fillStyle = `rgba(200,198,190,${Math.random() * 0.25})`;
+    c.fillStyle = pal.dust(Math.random() * 0.25);
     c.fillRect(Math.random() * N, Math.random() * N, Math.random() < 0.9 ? 1 : 2, 1);
   }
-  // worn border (UV edges ≈ cabinet edges): slightly lighter, rubbed
+  // worn border (UV edges ≈ cabinet edges): rubbed / discoloured
   const edge = c.createLinearGradient(0, 0, N, 0);
-  edge.addColorStop(0, "rgba(150,148,142,0.14)");
+  edge.addColorStop(0, pal.edge);
   edge.addColorStop(0.06, "rgba(0,0,0,0)");
   edge.addColorStop(0.94, "rgba(0,0,0,0)");
-  edge.addColorStop(1, "rgba(150,148,142,0.14)");
+  edge.addColorStop(1, pal.edge);
   c.fillStyle = edge;
   c.fillRect(0, 0, N, N);
 
@@ -505,6 +859,242 @@ function buildTV(screenTexture) {
   return tv;
 }
 
+// The old computer: a compact beige all-in-one (mid-80s style, no logos). ~2.5 wide × 3.0 tall, deep
+// tapered back, small 4:3 tube high in the face, floppy slot and a chin groove below. Front face at z = +D/2.
+function buildMac(screenTexture) {
+  const mac = new Group();
+  const W = 2.5, H = 2.9, D = 2.0, front = D / 2;
+  const lin = (hex) => new Color(hex);
+  const worn = makeWornMaps(AGED_BEIGE);
+  const plastic = new MeshStandardMaterial({ map: worn.map, roughnessMap: worn.roughnessMap, bumpMap: worn.bumpMap, bumpScale: 0.004, metalness: 0, roughness: 0.72, envMapIntensity: 0.45 });
+  const plasticShade = new MeshStandardMaterial({ map: worn.map, color: lin("#e4dac6"), roughnessMap: worn.roughnessMap, bumpMap: worn.bumpMap, bumpScale: 0.003, metalness: 0, roughness: 0.7, envMapIntensity: 0.45 });
+  const black = new MeshStandardMaterial({ color: lin("#121212"), metalness: 0.05, roughness: 0.5, envMapIntensity: 0.6 });
+
+  // Case
+  mac.add(new Mesh(new RoundedBoxGeometry(W, H, D, 8, 0.1), plastic));
+  // Tapered rear housing (slightly smaller, so the face reads as a lip)
+  const backGeo = new CylinderGeometry(0.95, 1.55, 1.1, 4, 1);
+  backGeo.rotateY(Math.PI / 4);
+  backGeo.rotateX(-Math.PI / 2);
+  const back = new Mesh(backGeo, plastic);
+  back.scale.set(1.05, 1.25, 1);
+  back.position.set(0, 0.05, -front - 0.5);
+  mac.add(back);
+
+  // Screen surround: a sunken, bevelled frame in a slightly darker beige, then a thin black tube ring
+  const sw = 1.72, sh = 1.29, sy = 0.42;
+  const frame = roundedRect(new Shape(), sw + 0.42, sh + 0.4, 0.12);
+  frame.holes.push(roundedRect(new Shape(), sw + 0.1, sh + 0.1, 0.14));
+  const surround = new Mesh(new ExtrudeGeometry(frame, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.05, bevelSegments: 4, curveSegments: 12 }), plasticShade);
+  surround.position.set(0, sy, front - 0.03);
+  mac.add(surround);
+  const ringShape = roundedRect(new Shape(), sw + 0.12, sh + 0.12, 0.14);
+  ringShape.holes.push(roundedRect(new Shape(), sw, sh, 0.16));
+  const ring = new Mesh(new ExtrudeGeometry(ringShape, { depth: 0.02, bevelEnabled: false, curveSegments: 12 }), black);
+  ring.position.set(0, sy, front - 0.005);
+  mac.add(ring);
+
+  // Domed glass + glossy layer (same screen texture as the TV)
+  const glassGeo = new PlaneGeometry(sw + 0.04, sh + 0.04, 40, 30);
+  const gp = glassGeo.attributes.position;
+  for (let i = 0; i < gp.count; i++) {
+    const u = gp.getX(i) / (sw / 2), v = gp.getY(i) / (sh / 2);
+    gp.setZ(i, 0.06 * (1 - u * u * 0.85) * (1 - v * v * 0.85));
+  }
+  glassGeo.computeVertexNormals();
+  const glass = new Mesh(glassGeo, new MeshBasicMaterial({ map: screenTexture, toneMapped: false }));
+  glass.position.set(0, sy, front - 0.01);
+  mac.add(glass);
+  const gloss = new Mesh(glassGeo, new MeshStandardMaterial({ color: 0x000000, metalness: 0, roughness: 0.08, transparent: true, opacity: 0.22, envMapIntensity: 1.6 }));
+  gloss.position.copy(glass.position);
+  gloss.position.z += 0.004;
+  mac.add(gloss);
+
+  // Floppy drive: a recessed beige lip with a black slot and a tiny eject notch
+  const fy = -0.78;
+  const lip = new Mesh(new RoundedBoxGeometry(0.82, 0.16, 0.03, 2, 0.012), plasticShade);
+  lip.position.set(0.42, fy, front + 0.005);
+  mac.add(lip);
+  const slot = new Mesh(new RoundedBoxGeometry(0.68, 0.045, 0.03, 2, 0.01), black);
+  slot.position.set(0.42, fy, front + 0.015);
+  mac.add(slot);
+  const notch = new Mesh(new RoundedBoxGeometry(0.06, 0.03, 0.02, 1, 0.006), black);
+  notch.position.set(0.68, fy - 0.05, front + 0.02);
+  mac.add(notch);
+  // Blank badge plate (bottom left) and a small amber power LED
+  const badge = new Mesh(new RoundedBoxGeometry(0.16, 0.16, 0.015, 2, 0.02), plasticShade);
+  badge.position.set(-0.86, fy, front + 0.008);
+  mac.add(badge);
+  const led = new Mesh(new CylinderGeometry(0.022, 0.022, 0.03, 16).rotateX(Math.PI / 2), new MeshBasicMaterial({ color: lin("#ffb347"), toneMapped: false }));
+  led.position.set(-0.6, fy, front + 0.01);
+  mac.add(led);
+  // Chin groove across the face, and ventilation slots high on both sides
+  const groove = new Mesh(new BoxGeometry(W - 0.24, 0.016, 0.012), black);
+  groove.position.set(0, -1.08, front + 0.002);
+  mac.add(groove);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 7; i++) {
+      const vent = new Mesh(new BoxGeometry(0.012, 0.03, 1.0), black);
+      vent.position.set(side * (W / 2 + 0.002), 1.05 - i * 0.09, -0.15);
+      mac.add(vent);
+    }
+  }
+  // Low foot
+  const foot = new Mesh(new RoundedBoxGeometry(W - 0.16, 0.08, D - 0.2, 2, 0.03), plasticShade);
+  foot.position.set(0, -H / 2 - 0.035, 0);
+  mac.add(foot);
+  return mac;
+}
+
+// Modern laptop: silver aluminium unibody, thin black-bezel 16:10 display (the 4:3 screen texture,
+// cropped top and bottom), keyboard + trackpad drawn on the deck. The lid hinges at the back of the
+// base; returns { group, lid, screenMat } so the morph can open the lid and light the display.
+function makeDeckTexture() {
+  const w = 1024, h = 708; // deck is 3.9 × 2.7 units
+  const c = makeCanvas(w, h);
+  const g = c.getContext("2d");
+  g.fillStyle = "#c9ccd1";
+  g.fillRect(0, 0, w, h);
+  const rr = (x, y, rw, rh, r, fill) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.roundRect(x, y, rw, rh, r);
+    g.fill();
+  };
+  // keyboard well
+  rr(92, 40, w - 184, 330, 14, "#b4b7bd");
+  const rows = [14, 14, 13, 12, 11];
+  const kw = (w - 220) / 14;
+  rows.forEach((n, r) => {
+    const y = 58 + r * 52, extra = (14 - n) * kw;
+    let x = 110;
+    for (let i = 0; i < n; i++) {
+      const wide = i === n - 1 ? extra + kw : kw;
+      rr(x + 3, y, wide - 6, 44, 7, "#141518");
+      x += wide;
+    }
+  });
+  // space bar row
+  rr(110 + 3, 58 + 5 * 52 - 2, kw * 3.6, 40, 7, "#1c1d21");
+  rr(110 + kw * 3.6 + 6, 58 + 5 * 52 - 2, kw * 6, 40, 7, "#1c1d21");
+  rr(110 + kw * 9.8, 58 + 5 * 52 - 2, kw * 4, 40, 7, "#1c1d21");
+  // trackpad
+  rr(w / 2 - 210, 400, 420, 260, 18, "#bfc2c8");
+  g.strokeStyle = "rgba(0,0,0,0.12)";
+  g.lineWidth = 2;
+  g.beginPath();
+  g.roundRect(w / 2 - 210, 400, 420, 260, 18);
+  g.stroke();
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function buildLaptop(screenTexture) {
+  const laptop = new Group();
+  const W = 3.9, D = 2.7, T = 0.1, LH = 2.55, LT = 0.06;
+  const lin = (hex) => new Color(hex);
+  const alu = new MeshStandardMaterial({ color: lin("#9fa3aa"), metalness: 0.8, roughness: 0.34, envMapIntensity: 0.85 });
+  const black = new MeshStandardMaterial({ color: lin("#0b0b0d"), metalness: 0.2, roughness: 0.35, envMapIntensity: 0.9 });
+
+  // Base + deck
+  const base = new Mesh(new RoundedBoxGeometry(W, T, D, 4, 0.04), alu);
+  laptop.add(base);
+  const deck = new Mesh(new PlaneGeometry(W - 0.1, D - 0.1), new MeshStandardMaterial({ map: makeDeckTexture(), metalness: 0.35, roughness: 0.42, envMapIntensity: 0.6 }));
+  deck.rotation.x = -Math.PI / 2;
+  deck.position.y = T / 2 + 0.002;
+  laptop.add(deck);
+
+  // Lid: pivot at the back edge of the deck
+  const lid = new Group();
+  lid.position.set(0, T / 2, -D / 2 + 0.03);
+  laptop.add(lid);
+  const shell = new Mesh(new RoundedBoxGeometry(W, LH, LT, 4, 0.03), alu);
+  shell.position.set(0, LH / 2, -LT / 2);
+  lid.add(shell);
+  const bezel = new Mesh(new PlaneGeometry(W - 0.06, LH - 0.06), black);
+  bezel.position.set(0, LH / 2, 0.002);
+  lid.add(bezel);
+  const sw = W - 0.24, sh = sw / 1.6;
+  const screenGeo = new PlaneGeometry(sw, sh);
+  const screenMat = new MeshBasicMaterial({ map: screenTexture, color: 0x000000, toneMapped: false });
+  const screen = new Mesh(screenGeo, screenMat);
+  screen.position.set(0, LH / 2 + 0.04, 0.004);
+  lid.add(screen);
+  const glossL = new Mesh(screenGeo, new MeshStandardMaterial({ color: 0x000000, metalness: 0, roughness: 0.05, transparent: true, opacity: 0.18, envMapIntensity: 1.8 }));
+  glossL.position.copy(screen.position);
+  glossL.position.z += 0.003;
+  lid.add(glossL);
+
+  // Pose: centred on its own height, tipped toward the camera so the keyboard reads
+  laptop.position.y = -0.75;
+  laptop.rotation.x = 0.26;
+  const group = new Group();
+  group.add(laptop);
+  return { group, lid, screenMat, lidClosed: Math.PI / 2 - 0.02, lidOpen: -0.22 };
+}
+
+// Transparent layers (speaker-grill texture, glass gloss) must not lower the alpha of the opaque surface
+// under them: the About → Stats dissolve reads alpha as "model vs. background" and would paint the stage
+// through them. Colour blends as usual; alpha composites "over" (a = aSrc + aDst·(1 − aSrc)).
+function keepAlphaOver(obj) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+      if (!m.transparent) return;
+      m.blending = CustomBlending;
+      m.blendSrc = SrcAlphaFactor;
+      m.blendDst = OneMinusSrcAlphaFactor;
+      m.blendSrcAlpha = OneFactor;
+      m.blendDstAlpha = OneMinusSrcAlphaFactor;
+    });
+  });
+}
+
+// The MacBook model: centred, scaled to the stand-in's width, its lid re-parented onto a hinge pivot so it
+// can close / open, and its panel replaced by the modern-site canvas. Same shape of result as buildLaptop.
+function fitMacbook(model, texture) {
+  const holder = new Group();
+  holder.add(model);
+  model.updateMatrixWorld(true);
+  const size = new Box3().setFromObject(model).getSize(new Vector3());
+  model.scale.multiplyScalar(3.9 / Math.max(size.x, 1e-6));
+  model.updateMatrixWorld(true);
+  model.position.sub(new Box3().setFromObject(model).getCenter(new Vector3()));
+  model.updateMatrixWorld(true);
+
+  let screenMesh = null;
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.material?.name === "screen") screenMesh = o;
+    // fully transparent helper layers in the source model: skip them instead of drawing them every frame
+    if (o.material?.transparent && o.material.opacity === 0) o.visible = false;
+    // parts never move relative to their parent (the lid turns via the hinge above them)
+    o.matrixAutoUpdate = false;
+    o.updateMatrix();
+  });
+  if (!screenMesh) throw new Error("macbook: no screen mesh");
+  const lidNode = model.getObjectByName("VCQqxpxkUlzqcJI_62") || screenMesh.parent.parent;
+  const lidBox = new Box3().setFromObject(lidNode);
+  const scr = new Box3().setFromObject(screenMesh).getSize(new Vector3());
+  const lean = Math.atan2(scr.z, scr.y); // how far the open lid leans back from vertical
+
+  const hinge = new Group();
+  hinge.position.set(0, lidBox.min.y + 0.03, lidBox.max.z - 0.04);
+  holder.add(hinge);
+  holder.updateMatrixWorld(true);
+  hinge.attach(lidNode); // keeps its world placement, now turning about the hinge
+
+  const screenMat = new MeshBasicMaterial({ map: texture, color: 0x000000, toneMapped: false, side: DoubleSide });
+  screenMesh.material = screenMat;
+  holder.position.y = -0.1;
+  holder.rotation.x = 0.26; // tipped toward the camera so the keyboard reads
+  const group = new Group();
+  group.add(holder);
+  return { group, lid: hinge, screenMat, lidClosed: Math.PI / 2 + lean - 0.015, lidOpen: 0 };
+}
+
 // Reflection room (after niccolofanton/dithering-shader's environment.tsx, MIT, light-formers after
 // @0xca0a): grey room, soft box lights and a neutral ring, rendered ONCE into a cube map → PMREM.
 // A colour taken as linear values, exactly as given (the room was tuned with raw linear colours).
@@ -587,7 +1177,9 @@ export function createSculpture(canvas, token) {
   const blue = new Color(token("--color-secondary"));
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(cappedDpr()); // ≤ 2 on desktop, ≤ 1.5 on phones
+  let quality = 1; // drops (0.85, 0.7 …) when frames run slow on this machine (degrade())
+  const pixelRatio = (w, h) => Math.max(0.75, Math.min(cappedDpr(), Math.sqrt(MAX_PIXELS / Math.max(1, w * h))) * quality);
+  renderer.setPixelRatio(cappedDpr()); // ≤ 2 on desktop, ≤ 1.5 on phones / low-end machines; see resize()
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -605,9 +1197,98 @@ export function createSculpture(canvas, token) {
   const screen = createScreen(matchMedia("(prefers-reduced-motion: reduce)").matches);
   screen.onChange = () => (needsDraw = true);
   screen.paint(0);
-  const tv = buildTV(screen.texture);
+  const params = new URLSearchParams(location.search);
+  const model = params.get("model") || MODEL;
+  const tv = model === "tv" ? buildTV(screen.texture) : buildMac(screen.texture);
   tv.scale.setScalar(0.62);
+  keepAlphaOver(tv);
   pose.add(tv);
+
+
+  // Morph: old set → modern laptop, as one continuous half-turn. k runs 0 → 1 over MORPH_S (back when
+  // scrolling up):
+  //   0.00–0.12  wind-up: leans back a few degrees
+  //   0.12–0.32  whip: accelerates to edge-on; the swap happens there, at full speed, so it reads as motion
+  //   0.32–0.64  the laptop (lid already part-open, so it reads as a laptop mid-turn) carries on round to
+  //              face you, overshoots a touch and settles
+  //   0.40–0.86  lid springs fully open        0.56–0.86  panel lights up, then the site reveals
+  const morphOn = MORPH && params.get("morph") !== "0";
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const modern = morphOn ? createModernScreen(reducedMotion) : null;
+  let laptop = null;
+  const disposeTree = (obj) => obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+      for (const key of ["map", "roughnessMap", "bumpMap", "normalMap", "metalnessMap", "emissiveMap"]) if (m[key] && m[key] !== modern?.texture) m[key].dispose();
+      m.dispose();
+    });
+  });
+  const useLaptop = (next) => {
+    next.group.scale.setScalar(0.62);
+    keepAlphaOver(next.group);
+    const wasVisible = laptop ? laptop.group.visible : false;
+    if (laptop) {
+      pose.remove(laptop.group);
+      disposeTree(laptop.group); // the stand-in's geometry and textures are freed once the real model is in
+    }
+    laptop = next;
+    pose.add(laptop.group);
+    // Compile its shaders now (in parallel where supported), not on the frame the turn starts — that
+    // first-use compile is what makes transitions stutter. compileAsync collects materials synchronously,
+    // so the group only needs to be visible for the call itself.
+    laptop.group.visible = true;
+    renderer.compileAsync(laptop.group, camera, scene).catch(() => {});
+    laptop.group.visible = wasVisible;
+    laptop.group.rotation.y = -Math.PI; // faces you once the pose has turned half-way round
+    applyMorph();
+    needsDraw = true;
+  };
+  let morphK = 0, morphTarget = 0, morphLast = 0, boost = 1;
+  let calm = 1; // 1 = full mouse tilt; eased off during the turn so it reads cleanly
+  const backOut = (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2;
+  const seg = (k, a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+  const easeIn = (x) => x * x * x;
+  const TURN_FROM = -0.22; // wind-up angle
+  function applyMorph() {
+    if (!laptop) return;
+    const k = morphK;
+    // Yaw: wind-up, accelerate into edge-on (π/2), swap, decelerate round to π with a small overshoot.
+    // The two halves meet at matching speed, so the turn is one continuous motion.
+    let a;
+    if (k < 0.12) a = TURN_FROM * Math.sin(seg(k, 0, 0.12) * Math.PI * 0.5);
+    else if (k < 0.32) a = lerp(TURN_FROM, Math.PI / 2, easeIn(seg(k, 0.12, 0.32)));
+    else a = lerp(Math.PI / 2, Math.PI, backOut(seg(k, 0.32, 0.64)));
+    const whip = Math.exp(-(((k - 0.32) / 0.11) ** 2)); // peaks at the swap
+    pose.rotation.set(whip * 0.1, a, whip * 0.05);
+    pose.position.y = whip * 0.16;
+    pose.scale.setScalar(1 - whip * 0.05);
+    const swapped = a >= Math.PI / 2;
+    tv.visible = !swapped;
+    laptop.group.visible = swapped;
+    calm = 1 - Math.sin(seg(k, 0.04, 0.7) * Math.PI); // no mouse tilt fighting the turn
+    const partOpen = lerp(laptop.lidOpen, laptop.lidClosed, 0.45);
+    laptop.lid.rotation.x = lerp(partOpen, laptop.lidOpen, backOut(seg(k, 0.4, 0.86)));
+    laptop.screenMat.color.setScalar(smooth(0.56, 0.86, k));
+  }
+  /** Advance the morph toward its target; true while moving. Frame-time based (a stall can't freeze it),
+   *  and `boost` doubles the speed when the visitor has already scrolled well past the switch point. */
+  function stepMorph(now) {
+    const dt = Math.min(0.1, (now - (morphLast || now)) / 1000);
+    morphLast = now;
+    if (morphK === morphTarget) return false;
+    const d = (dt / MORPH_S) * boost;
+    morphK = morphTarget > morphK ? Math.min(morphTarget, morphK + d) : Math.max(morphTarget, morphK - d);
+    applyMorph();
+    return true;
+  }
+  if (morphOn) {
+    useLaptop(buildLaptop(modern.texture));
+    import("three/examples/jsm/loaders/GLTFLoader.js")
+      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(LAPTOP_MODEL))
+      .then((gltf) => useLaptop(fitMacbook(gltf.scene, modern.texture)))
+      .catch((error) => console.warn("MacBook model unavailable, using the built-in laptop", error));
+  }
 
   // Dissolve (About → Stats): the frame goes to a multisampled, linear half-float target (three skips
   // tone mapping off-screen), then through the mask, which applies the same ACES tone mapping + sRGB
@@ -649,9 +1330,21 @@ export function createSculpture(canvas, token) {
   const HALF_H = Math.tan((34 / 2) * (Math.PI / 180)) * 9.5; // half the visible height at z = 0 (world units)
   const TV_H = 3.0 * 0.62; // TV height × its build scale, world units
   return {
-    /** Conversation beat → what's on the tube (0 no signal, 1 brand-blue broadcast). */
+    /** Story step → what's on screen: 0 screensaver, 1 the 1996 homepage, 2 the modern laptop (or, without the
+     *  morph, the CRT's block-by-block build). */
     setChannel(ch) {
-      screen.paint(ch);
+      screen.paint(ch === 2 && morphOn ? 1 : ch); // the old set keeps its homepage while it spins away
+      const target = ch === 2 && morphOn ? 1 : 0;
+      if (target === 1 && morphTarget !== 1 && morphK < 0.5) modern.start(performance.now(), MORPH_S * 0.8);
+      if (target !== morphTarget) {
+        morphTarget = target; // reversing mid-way continues from where it is
+        morphLast = performance.now();
+      }
+      if (reducedMotion && laptop) { morphK = morphTarget; applyMorph(); needsDraw = true; }
+    },
+    /** True while the old set is turning into the laptop (render every frame, not at 30fps). */
+    morphing() {
+      return morphK !== morphTarget;
     },
     /** CRT power (true plays the turn-on animation). */
     power(on) {
@@ -659,7 +1352,10 @@ export function createSculpture(canvas, token) {
     },
     /** Advance the live screen; true when the canvas needs a redraw. */
     tick(now) {
-      return screen.tick(now);
+      const moving = stepMorph(now);
+      const crt = tv.visible ? screen.tick(now) : false;
+      const lcd = laptop?.group.visible ? modern.tick(now) : false;
+      return crt || lcd || moving;
     },
     dirty() {
       const d = needsDraw;
@@ -672,6 +1368,15 @@ export function createSculpture(canvas, token) {
       cueTop = Math.min(0.98, Math.max(openBottom + 0.15, cue));
       needsDraw = true;
     },
+    /** Frames are running slow on this machine: render at a lower resolution (up to two steps). */
+    degrade() {
+      if (quality <= 0.7) return false;
+      quality = Math.round((quality - 0.15) * 100) / 100;
+      const w = width, h = height;
+      width = height = 0; // force the resize through
+      this.resize(w, h);
+      return true;
+    },
     /** Free the dissolve buffer (the scene is off screen). */
     release() {
       target?.dispose();
@@ -682,6 +1387,7 @@ export function createSculpture(canvas, token) {
       needsDraw = true;
       width = w;
       height = h;
+      renderer.setPixelRatio(pixelRatio(w, h));
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
@@ -689,7 +1395,13 @@ export function createSculpture(canvas, token) {
       target?.setSize(bufferSize.x, bufferSize.y);
       maskMaterial.uniforms.u_resolution.value.set(w, h);
     },
-    render({ p, t, enter, px = 0, py = 0 }) {
+    render({ p, t, enter, px = 0, py = 0, mx = 0, my = 0 }) {
+      modern?.pointer(mx, my);
+      // scrolled well past the switch point (either way)? hurry the morph so the right device is there
+      boost = p > 0.5 || p < 0.34 ? 2 : 1;
+      // mouse tilt, eased off during the turn
+      px *= calm;
+      py *= calm;
       // Scroll: turns from a three-quarter view to face you as "how we help" arrives, with a slow
       // sway; + mouse tilt toward the cursor. Settles in the free band below the statement card.
       const face = smooth(0.12, 0.48, p);

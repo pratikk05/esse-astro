@@ -101,7 +101,7 @@ for (let i = 0, step = 0; i < works.length; step++) {
       position: absolute;
       left: -1rem; /* cursor sits just inside the window's top-left */
       top: 1.875rem; /* 30px below the cursor */
-      width: clamp(12.5rem, 17vw, 16.25rem); /* 200 → 260px ≈ 40% of a work card */
+      width: clamp(16rem, 22vw, 22.5rem); /* 256 → 360px: a laptop-shaped window for site screenshots */
       padding: 0 0.125rem 0.125rem;
       border-radius: var(--radius-sm);
       background-color: rgb(255 255 255 / 0.35);
@@ -120,7 +120,7 @@ for (let i = 0, step = 0; i < works.length; step++) {
       background-color: rgb(255 255 255 / 0.85);
     }
     .work-preview-screen {
-      aspect-ratio: 1 / 1;
+      aspect-ratio: 16 / 10; /* laptop screen, e.g. 1440 × 900 screenshots */
       border-radius: var(--radius-xs);
     }
     .work-preview-screen :global(img) {

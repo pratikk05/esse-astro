@@ -45,11 +45,13 @@ const members = [{ name: "John Doe" }, { name: "John Doe" }];
   .team-section{position:relative;min-height:100svh;height:max(100svh,62.5vw);overflow:hidden}
   .team-section .tm-canvas{font-family:var(--font-secondary);color:#000203;transform:scale(var(--team-scale,1))}
   .team-section .white-fade{z-index:2;pointer-events:none}
-  @media(max-width:767px){.team-section{height:auto;min-height:0}}
+  /* phones: the grid's own bottom fade (.tm-canvas:after, behind the copy) is enough — the section-level
+     fade sits above the content and would wash out the last lines of the copy */
+  @media(max-width:767px){.team-section{height:auto;min-height:0}.team-section .white-fade{display:none}}
 .team-section .tm-canvas{position:relative;width:1440px;height:900px;transform-origin:top left;background:transparent}
 .team-section .tm-heading{position:absolute;left:32.55px;top:307.69px;width:440px;padding:40px;background:#fff}
 .team-section .tm-eyebrow{display:flex;gap:8px;align-items:center;font:600 12px/1 var(--font-tertiary);letter-spacing:-.12px;color:#586464;margin:0 0 16px}
-.team-section .tm-eyebrow:before{content:'';flex:none;width:4px;height:4px;background:#2929fd}
+.team-section .tm-eyebrow:before{content:'';flex:none;width:4px;height:4px;background:var(--color-accent)}
 /* Heading 01/Primary (heading-48 values; fixed px because the 1440 artboard is scaled as a whole) */
 .team-section .tm-title{margin:0;font-family:var(--font-primary);font-size:48px;font-weight:400;line-height:var(--leading-heading);letter-spacing:var(--tracking-lg);text-transform:capitalize}
 .team-section .tm-copy{position:absolute;left:994.608px;top:348.66px;width:414px;height:197.01px;background:#fff;color:#3c4646;font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.28px}
@@ -96,10 +98,11 @@ const members = [{ name: "John Doe" }, { name: "John Doe" }];
 .team-section .tm-letters{display:inline-flex;white-space:nowrap;line-height:1.4}
 .team-section .tm-letter{display:inline-block;will-change:transform,opacity}
 @media(max-width:767px){
-.team-section .tm-canvas{width:100%;height:auto;min-height:0;padding:102px 16px 100px;display:flex;flex-direction:column;align-items:stretch;gap:48px;position:relative;transform:none!important;background-size:12px 12px}
-.team-section .tm-canvas:before,.team-section .tm-canvas:after{content:"";position:absolute;left:0;right:0;height:123px;pointer-events:none;z-index:0}
-.team-section .tm-canvas:before{top:0;background:linear-gradient(#fff,transparent)}
-.team-section .tm-canvas:after{bottom:0;background:linear-gradient(transparent,#fff)}
+.team-section .tm-canvas{width:100%;height:auto;min-height:0;padding:88px 16px 24px;display:flex;flex-direction:column;align-items:stretch;gap:48px;position:relative;transform:none!important;background-size:12px 12px}
+/* phones: heading → copy → photo */
+.team-section .tm-heading{order:0}.team-section .tm-copy{order:1}.team-section .tm-photo{order:2}
+/* no white fade at the top: the grid runs straight on from "Our stack" above */
+.team-section .tm-canvas:after{content:"";position:absolute;left:0;right:0;height:123px;pointer-events:none;z-index:0;bottom:0;background:linear-gradient(transparent,#fff)}
 .team-section .tm-heading{position:relative;left:auto;top:auto;width:100%;padding:0;display:flex;flex-direction:column;align-items:center;gap:16px;background:transparent;z-index:1}
 .team-section .tm-eyebrow{margin:0;gap:8px;font-size:12px;line-height:1}
 .team-section .tm-title{font-size:44px;text-align:center;font-weight:400;width:100%;text-box-trim:trim-both;text-box-edge:cap alphabetic}

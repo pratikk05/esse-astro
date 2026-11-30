@@ -1,12 +1,15 @@
 // Bayer-dithered fbm pixel background with click ripples (ported from Slater).
 // One shader, shared by every `.bayer-dither-bg` (Process, Stats, CTA).
-// Attributes: data-shape (square|circle|triangle|diamond|dot = circle-sized square), data-pixel-size, data-ink, data-ripples="1".
+// Attributes: data-shape (square|circle|triangle|diamond|dot = circle-sized square), data-pixel-size, data-ripples="1".
+// Every section uses the same dot colour and strength (INK / INK_ALPHA) so the field reads as one system.
 import { Clock, Color, LinearSRGBColorSpace, Mesh, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, Vector2, WebGLRenderer } from "three";
 import fragmentShader from "./pixel-background.frag";
-import { frameGate, inkOf, reducedMotion, watchVisibility } from "../lib/particles.js";
+import { coarsePointer, frameGate, reducedMotion, watchVisibility } from "../lib/particles.js";
 
 const SHAPES = { square: 0, circle: 1, triangle: 2, diamond: 3, dot: 4 }; // dot = square dot, circle-sized
 const MAX_RIPPLES = 10;
+const INK = "#B8BDFF"; // dot colour, the same in Stats, CTA and the footer
+const INK_ALPHA = 0.78; // dot strength (1 = solid)
 
 const vertexShader = /* glsl */ `
   attribute vec3 position;
@@ -31,7 +34,9 @@ function initBayer(el) {
   const uniforms = {
     uResolution: { value: new Vector2() },
     uTime: { value: 0 },
-    uColor: { value: new Color().setStyle(inkOf(el, "#ffffff"), LinearSRGBColorSpace) }, // raw sRGB values: the raw shader writes them straight out
+    uColor: { value: new Color().setStyle(INK, LinearSRGBColorSpace) }, // raw sRGB values: the raw shader writes them straight out
+    uAlpha: { value: INK_ALPHA },
+    uOffset: { value: 0 },
     uPixelSize: { value: parseFloat(el.dataset.pixelSize) || 4 },
     uShapeType: { value: SHAPES[el.dataset.shape] ?? 0 },
     uClickPos: { value: Array.from({ length: MAX_RIPPLES }, () => new Vector2(-1, -1)) },
@@ -67,10 +72,8 @@ function initBayer(el) {
     (el.closest("section, footer, [data-cta-scene]") || el.parentNode || el).addEventListener("pointerdown", (e) => {
       const rect = canvas.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
-      uniforms.uClickPos.value[next].set(
-        (e.clientX - rect.left) * (canvas.width / rect.width),
-        (rect.height - (e.clientY - rect.top)) * (canvas.height / rect.height)
-      );
+      // same space as the dots: viewport px when the field is fixed (desktop), section px otherwise
+      uniforms.uClickPos.value[next].set((e.clientX - rect.left) * (canvas.width / rect.width), e.clientY - (coarsePointer.matches ? rect.top : 0));
       uniforms.uClickTime.value[next] = uniforms.uTime.value;
       next = (next + 1) % MAX_RIPPLES;
     });
@@ -81,9 +84,15 @@ function initBayer(el) {
   const due = frameGate(30); // phones: 30 fps (the dots drift slowly; full rate only heats the phone)
   let visible = false;
   let raf = 0;
+  // Fixed to the screen on desktop: follow the section's position every drawn frame (whole px, so dots
+  // stay crisp). Touch devices scroll natively on the compositor, ahead of any WebGL redraw, so a
+  // screen-fixed field would lag a frame and shake — there the dots simply scroll with their section.
+  const fixed = () => !coarsePointer.matches;
+  const track = () => (uniforms.uOffset.value = fixed() ? Math.round(el.getBoundingClientRect().top) : 0);
   const loop = (now) => {
     if (due(now)) {
       uniforms.uTime.value = clock.getElapsedTime();
+      track();
       renderer.render(scene, camera);
     }
     raf = visible && !reducedMotion.matches ? requestAnimationFrame(loop) : 0;
@@ -92,6 +101,9 @@ function initBayer(el) {
     visible = v;
     if (v && !raf) raf = requestAnimationFrame(loop);
   });
+  // Reduced motion: no animation loop, but the field still has to stay put while the page scrolls
+  if (reducedMotion.matches) addEventListener("scroll", () => { if (visible && fixed()) { track(); renderer.render(scene, camera); } }, { passive: true });
+  track();
   renderer.render(scene, camera);
 }
 

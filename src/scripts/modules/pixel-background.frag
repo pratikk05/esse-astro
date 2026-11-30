@@ -3,6 +3,8 @@ precision highp float;
 #define MAX_RIPPLES 10  // keep in sync with MAX_RIPPLES in pixel-background.js
 
 uniform vec3 uColor;
+uniform float uAlpha;
+uniform float uOffset; // section top relative to the viewport (CSS px): locks the pattern to the screen
 uniform vec2 uResolution;
 uniform float uTime;
 uniform float uPixelSize;
@@ -40,9 +42,15 @@ float fbm(vec2 uv, float t) {
 float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
 float bayer8(vec2 a) { return (bayer2(0.25 * a) * 0.25 + bayer2(0.5 * a)) * 0.25 + bayer2(a); }
 
-float ripple(vec2 uv, vec2 pos, float clickT, float ar, float cpx) {
+// The pattern is fixed to the viewport (like background-attachment: fixed) at a fixed scale (SCALE px
+// per noise unit): sections scroll over a still field of dots, it never slides or zooms when a section
+// changes height (e.g. Stats' entry padding while About dissolves into it), and every section shows the
+// same dot size and density.
+#define SCALE 900.0
+
+float ripple(vec2 uv, vec2 pos, float clickT) {
   if (pos.x < 0.0) return 0.0;
-  vec2 cuv = ((pos - uResolution * 0.5 - cpx * 0.5) / uResolution) * vec2(ar, 1.0);
+  vec2 cuv = pos / SCALE; // click position, in viewport px
   float t = max(uTime - clickT, 0.0);
   float r = distance(uv, cuv);
   float ring = exp(-pow((r - 0.3 * t) / 0.1, 2.0));
@@ -51,17 +59,16 @@ float ripple(vec2 uv, vec2 pos, float clickT, float ar, float cpx) {
 
 void main() {
   float px = uPixelSize;
-  vec2 fc = gl_FragCoord.xy - uResolution * 0.5;
-  float ar = uResolution.x / uResolution.y;
+  vec2 fc = vec2(gl_FragCoord.x, uResolution.y - gl_FragCoord.y + uOffset); // viewport px, top-left origin
   vec2 pid = floor(fc / px);
   vec2 puv = fract(fc / px);
 
   float cpx = 8.0 * px;
-  vec2 uv = floor(fc / cpx) * cpx / uResolution * vec2(ar, 1.0);
+  vec2 uv = floor(fc / cpx) * cpx / SCALE;
 
   float feed = fbm(uv, uTime * 0.05) * 0.5 - 0.65;
   for (int i = 0; i < MAX_RIPPLES; i++) {
-    feed = max(feed, ripple(uv, uClickPos[i], uClickTime[i], ar, cpx));
+    feed = max(feed, ripple(uv, uClickPos[i], uClickTime[i]));
   }
 
   float bw = step(0.5, feed + bayer8(fc / px) - 0.5);
@@ -81,5 +88,5 @@ void main() {
   float Mq = bw * step(max(dq.x, dq.y) - rad * 0.25, 0.0);
 
   float M = uShapeType < 0.5 ? bw : uShapeType < 1.5 ? Mc : uShapeType < 2.5 ? Mt : uShapeType < 3.5 ? Md : Mq;
-  gl_FragColor = vec4(uColor, M);
+  gl_FragColor = vec4(uColor, M * uAlpha);
 }

@@ -59,7 +59,7 @@ const scaleTicks = Array.from({ length: 41 }, (_, i) => i);
     </div>
     <p class="about-hint text-12 uppercase text-grey-60" data-about-hint>
       <span class="about-hint-arrow" aria-hidden="true"><i></i><i></i><i></i></span>
-      Scroll to switch it on
+      Scroll to wake it up
     </p>
 
     <canvas class="about-canvas" aria-hidden="true" data-about-canvas></canvas>
@@ -250,6 +250,11 @@ const scaleTicks = Array.from({ length: 41 }, (_, i) => i);
       top: 8.5rem; /* phones: under the chapter progress, the TV sits below */
       width: 100%;
     }
+    @media (width < 37.5rem) {
+      .about-opening {
+        top: 6.5rem; /* phones: a little closer to the logo strip above */
+      }
+    }
 
     .about-canvas {
       position: absolute;
@@ -312,7 +317,7 @@ const scaleTicks = Array.from({ length: 41 }, (_, i) => i);
     }
     .about-word > span {
       display: inline-block;
-      transform: translateY(110%);
+      transform: translateY(140%); /* well below the mask, so no glyph tops peek out while hidden */
       will-change: transform;
     }
     .about-tv-caption {

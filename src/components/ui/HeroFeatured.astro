@@ -11,7 +11,6 @@
 const featured = {
   key: "pineapple",
   name: "Pineapple Retreat",
-  meta: "Company culture · Webflow",
   href: "#work",
 };
 const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`);
@@ -19,19 +18,22 @@ const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`)
 
 <div class="hf-wrap container" data-reveal="fade" style="--reveal-order: 4">
   <a class="hf" href={featured.href} data-featured aria-label={`Featured work: ${featured.name}`}>
-    <span class="hf-thumb">
-      <span class="hf-page">
-        {shots.map((src) => <img src={src} alt="" width="900" height="900" decoding="async" />)}
+    <!-- Same Mac window as the Works hover preview (Works.astro): frosted frame, dots bar, screen -->
+    <span class="hf-window" aria-hidden="true">
+      <span class="hf-bar"><i></i><i></i><i></i></span>
+      <span class="hf-thumb">
+        <span class="hf-page">
+          {shots.map((src) => <img src={src} alt="" width="900" height="900" decoding="async" />)}
+        </span>
       </span>
     </span>
+    <!-- Hero language: mono caps + square marker, and the CTA's arrow tile -->
     <span class="hf-body">
       <span class="hf-kicker text-11"><i aria-hidden="true"></i>FEATURED WORK</span>
-      <span class="hf-name">{featured.name}</span>
-      <span class="hf-meta text-11">{featured.meta.toUpperCase()}</span>
-      <span class="hf-foot">
-        <span class="hf-scroll text-11" aria-hidden="true">HOVER TO SCROLL</span>
-        <span class="hf-arrow" aria-hidden="true">→</span>
-      </span>
+      <span class="hf-name text-11 font-bold">{featured.name.toUpperCase()}</span>
+    </span>
+    <span class="hf-icon" aria-hidden="true">
+      <svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2" /></svg>
     </span>
   </a>
 </div>
@@ -47,36 +49,78 @@ const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`)
       justify-content: flex-end; /* right side */
       pointer-events: none;
     }
+    /* Built like the hero's "Start a project" CTA (layout.css .project-cta): transparent with a white
+       hairline, and on hover a white fill sweeps in from the left while the arrow tile turns blue. */
     .hf {
+      position: relative;
+      isolation: isolate;
       display: flex;
+      align-items: stretch;
       gap: 0.875rem;
-      width: min(100%, 24rem);
-      padding: 0.5rem;
-      border: 1px solid rgb(255 255 255 / 0.16);
-      background: rgb(0 2 3 / 0.42);
-      -webkit-backdrop-filter: blur(14px);
-      backdrop-filter: blur(14px);
+      width: min(100%, 18.5rem);
+      padding: 2px;
+      border: 1px solid rgb(255 255 255 / 0.55);
       color: var(--color-white);
       text-decoration: none;
       pointer-events: auto;
-      transition: border-color 0.4s var(--ease-esse), background-color 0.4s var(--ease-esse);
+      transition: border-color 0.6s var(--ease-esse), color 0.6s var(--ease-esse);
     }
-    .hf:hover,
-    .hf:focus-visible {
-      border-color: rgb(255 255 255 / 0.4);
-      background: rgb(0 2 3 / 0.55);
+    .hf::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--color-white);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.7s var(--ease-esse);
+    }
+    .hf:is(:hover, :focus-visible) {
+      border-color: var(--color-white);
+      color: var(--color-black);
+    }
+    .hf:is(:hover, :focus-visible)::before {
+      transform: scaleX(1);
     }
     .hf:focus-visible {
       outline: 2px solid var(--color-accent);
       outline-offset: 3px;
     }
+
+    /* Mac window (matches .work-preview-window in Works.astro) */
+    .hf-window {
+      flex: none;
+      width: 5.25rem;
+      padding: 0 0.125rem 0.125rem;
+      border-radius: var(--radius-sm);
+      background-color: rgb(255 255 255 / 0.35);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      transition: background-color 0.6s var(--ease-esse);
+    }
+    .hf:is(:hover, :focus-visible) .hf-window {
+      background-color: var(--color-grey-20, #e6eaea);
+    }
+    .hf-bar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      height: 0.875rem;
+      padding-inline: 0.25rem;
+    }
+    .hf-bar i {
+      width: 0.3125rem;
+      height: 0.3125rem;
+      border-radius: 50%;
+      background-color: rgb(255 255 255 / 0.85);
+    }
     .hf-thumb {
       position: relative;
-      flex: none;
-      width: 6.5rem;
+      display: block;
       aspect-ratio: 1;
       overflow: hidden;
-      background: rgb(255 255 255 / 0.06);
+      border-radius: var(--radius-xs);
+      background: var(--color-white);
     }
     /* the site's sections stacked like a page; hover scrolls it down */
     .hf-page {
@@ -91,8 +135,7 @@ const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`)
       object-fit: cover;
     }
     @media (hover: hover) and (pointer: fine) {
-      .hf:hover .hf-page,
-      .hf:focus-visible .hf-page {
+      .hf:is(:hover, :focus-visible) .hf-page {
         transform: translateY(-75%);
         transition: transform 4.5s cubic-bezier(0.45, 0, 0.55, 1);
       }
@@ -101,9 +144,6 @@ const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`)
     @media (hover: none) {
       .hf-page {
         animation: hf-browse 14s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
-      }
-      .hf-scroll {
-        display: none;
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -116,61 +156,49 @@ const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`)
     .hf-body {
       display: flex;
       flex-direction: column;
-      min-width: 0;
+      justify-content: space-between;
       flex: 1;
-      padding: 0.25rem 0.25rem 0.125rem 0;
+      min-width: 0;
+      padding: 0.5rem 0;
     }
     .hf-kicker {
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      color: rgb(255 255 255 / 0.65);
+      opacity: 0.75;
     }
     .hf-kicker i {
-      width: 6px;
-      height: 6px;
+      width: 5px;
+      height: 5px;
       background: var(--color-accent);
     }
     .hf-name {
-      margin-top: 0.625rem;
-      font: 500 1.25rem/1.15 var(--font-secondary);
-      letter-spacing: -0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .hf-meta {
-      margin-top: 0.375rem;
-      color: rgb(255 255 255 / 0.55);
+    /* the CTA's arrow tile */
+    .hf-icon {
+      flex: none;
+      align-self: flex-end;
+      display: grid;
+      place-items: center;
+      width: 2.125rem;
+      height: 2.125rem;
+      border-radius: 1px;
+      background: var(--color-white);
+      color: var(--color-black);
+      transition: background 0.6s var(--ease-esse), color 0.6s var(--ease-esse);
     }
-    .hf-foot {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: auto;
-      padding-top: 0.5rem;
-    }
-    .hf-scroll {
-      color: rgb(255 255 255 / 0.45);
-      transition: color 0.3s;
-    }
-    .hf:hover .hf-scroll {
-      color: var(--color-accent);
-    }
-    .hf-arrow {
-      font-size: 0.875rem;
-      transition: translate 0.4s var(--ease-esse);
-    }
-    .hf:hover .hf-arrow {
-      translate: 0.25rem 0;
+    .hf:is(:hover, :focus-visible) .hf-icon {
+      background: var(--color-secondary);
+      color: var(--color-white);
     }
 
-    @media (width < 40rem) {
+    /* phones: hidden (keeps the hero clean on small screens) */
+    @media (width < 48rem) {
       .hf-wrap {
-        bottom: 9rem; /* the status bar has two rows on phones */
-      }
-      .hf-thumb {
-        width: 5.5rem;
-      }
-      .hf-name {
-        font-size: 1.125rem;
+        display: none;
       }
     }
     /* very short screens: keep the hero clear */

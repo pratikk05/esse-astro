@@ -65,9 +65,28 @@ import HeroFeatured from "../ui/HeroFeatured.astro"; // "Featured work" card —
   <!-- Liquid gradient background (scripts/modules/hero-gradient.js) -->
   <div class="pointer-events-none absolute inset-0">
     <div id="liquid-gradient">
+      <div class="hg-still" aria-hidden="true"></div>
       <canvas id="liquid-gradient-canvas"></canvas>
     </div>
   </div>
+  <!-- Return visits: paint the saved still of the gradient (hero-gradient.js keeps one in localStorage)
+       before any script has loaded, so the hero is never empty while WebGL starts; the live gradient
+       then continues from the same moment, so the hand-over is invisible. -->
+  <script is:inline>
+    (function () {
+      try {
+        var c = JSON.parse(localStorage.getItem("uniflow:hero-gradient") || "null");
+        var box = document.getElementById("liquid-gradient"), still = box && box.querySelector(".hg-still");
+        if (!c || c.v !== 1 || !c.img || !still) return;
+        still.style.backgroundImage = "url(" + c.img + ")";
+        box.dataset.still = String(c.t);
+        var root = document.documentElement;
+        root.dataset.gradient = "ready"; // the preloader can open without waiting for WebGL
+        root.dataset.gradientAt = String(performance.now());
+        requestAnimationFrame(function () { box.classList.add("is-ready"); });
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Soft top scrim: keeps the logo / nav legible over the bright gradient without dimming the headline -->
   <div class="hero-top-scrim" aria-hidden="true"></div>
@@ -263,20 +282,40 @@ import HeroFeatured from "../ui/HeroFeatured.astro"; // "Featured work" card —
       --hg-r: 175%;
       opacity: 1;
     }
-    #liquid-gradient canvas {
+    #liquid-gradient canvas,
+    #liquid-gradient .hg-still {
       scale: 1.14;
       transition: scale 6.5s cubic-bezier(0.25, 0, 0.1, 1);
     }
-    #liquid-gradient.is-ready canvas {
+    #liquid-gradient.is-ready canvas,
+    #liquid-gradient.is-ready .hg-still {
       scale: 1;
+    }
+    /* The bloom belongs to the preloader only. Page transitions (and direct visits) show the gradient
+       straight away: no circular reveal, no zoom. */
+    html:not([data-loader="load"]) #liquid-gradient {
+      --hg-r: 175%;
+      opacity: 1;
+      transition: none;
+    }
+    html:not([data-loader="load"]) #liquid-gradient canvas,
+    html:not([data-loader="load"]) #liquid-gradient .hg-still {
+      scale: 1;
+      transition: none;
     }
     @media (prefers-reduced-motion: reduce) {
       #liquid-gradient,
-      #liquid-gradient canvas {
+      #liquid-gradient canvas,
+      #liquid-gradient .hg-still {
         transition: none;
       }
     }
-    #liquid-gradient canvas {
+    /* the saved still (return visits) sits under the canvas with the same fade, until WebGL takes over */
+    #liquid-gradient .hg-still {
+      background: center / cover no-repeat;
+    }
+    #liquid-gradient canvas,
+    #liquid-gradient .hg-still {
       position: absolute;
       inset: 0;
       display: block;

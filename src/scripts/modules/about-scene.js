@@ -64,18 +64,27 @@ function initAboutScene(sceneEl) {
       paras.forEach((para, i) => (para.style.visibility = i === next ? "" : "hidden"));
       return;
     }
+    // The incoming beat (its blue [0x] label first) starts only once every outgoing word has left,
+    // so the two statements never show at the same time.
+    const OUT = 0.45, OUT_STAGGER = 0.006;
+    const outgoing = prev >= 0 ? OUT + OUT_STAGGER * Math.max(0, paraWords[prev].length - 1) : 0;
     if (prev >= 0) {
       gsap.killTweensOf(paraWords[prev]);
-      // y: 0 — GSAP would otherwise keep the CSS start offset (translateY(110%)) as a px `y`
-      gsap.to(paraWords[prev], { y: 0, yPercent: -110, duration: 0.45, ease: "power3.in", stagger: 0.006, overwrite: true });
+      // y: 0 — GSAP would otherwise keep the CSS start offset (translateY(140%)) as a px `y`
+      const leaving = paras[prev];
+      gsap.to(paraWords[prev], {
+        y: 0, yPercent: -140, duration: OUT, ease: "power3.in", stagger: OUT_STAGGER, overwrite: true,
+        // once gone, hide the whole beat so no stray glyph edge lingers above the next one
+        onComplete: () => { if (currentBeat !== prev) leaving.style.visibility = "hidden"; },
+      });
     }
     if (next >= 0) {
       paras.forEach((para, i) => (para.style.visibility = i === next || i === prev ? "" : "hidden"));
       gsap.killTweensOf(paraWords[next]);
       gsap.fromTo(
         paraWords[next],
-        { y: 0, yPercent: 110, rotate: 3 },
-        { y: 0, yPercent: 0, rotate: 0, duration: 1.05, ease: "expo.out", stagger: 0.022, delay: prev >= 0 ? 0.32 : 0.05, overwrite: true },
+        { y: 0, yPercent: 140, rotate: 3 },
+        { y: 0, yPercent: 0, rotate: 0, duration: 1.05, ease: "expo.out", stagger: 0.022, delay: prev >= 0 ? outgoing + 0.04 : 0.05, overwrite: true },
       );
     }
   }
@@ -151,6 +160,8 @@ function initAboutScene(sceneEl) {
   const pointer = { x: 0, y: 0 };
   let px = 0;
   let py = 0;
+  // Off for now (set TILT = true to bring the hover lean back). The laptop's on-screen cursor still follows the mouse.
+  const TILT = false;
   if (!reduced && matchMedia("(hover: hover) and (pointer: fine)").matches) {
     addEventListener("pointermove", (e) => {
       pointer.x = e.clientX / innerWidth - 0.5;
@@ -168,6 +179,9 @@ function initAboutScene(sceneEl) {
   let tvOn = false;
   let lastGlT = -1;
   const entrySpace = () => clamp(88.2, 147, vh * 0.1372);
+  // Slow-machine guard: while the 3D is animating, count frames that miss ~40 fps; if most of the last
+  // 90 do, ask the sculpture to render at a lower resolution (it steps down at most twice).
+  let slowFrames = 0, sampled = 0;
 
   function frame(now) {
     requestAnimationFrame(frame);
@@ -190,7 +204,7 @@ function initAboutScene(sceneEl) {
 
     // Ease the tilt toward the pointer
     const k = 1 - Math.exp(-dt * 5);
-    const nx = px + (pointer.x - px) * k, ny = py + (pointer.y - py) * k;
+    const nx = TILT ? px + (pointer.x - px) * k : 0, ny = TILT ? py + (pointer.y - py) * k : 0;
     const tilting = Math.abs(nx - px) > 1e-4 || Math.abs(ny - py) > 1e-4;
     px = nx;
     py = ny;
@@ -198,19 +212,28 @@ function initAboutScene(sceneEl) {
     // Render only when scroll or tilt moved (the TV has no idle motion)
     // CRT power: switch on as the TV settles into view, off again when scrolled back above the scene
     if (gl) {
-      const shouldBeOn = p > 0.06;
+      // on as soon as the opening frame is mostly in view (the screensaver greets the visitor)
+      const shouldBeOn = local > -vh * 0.55;
       if (shouldBeOn !== tvOn) {
         tvOn = shouldBeOn;
         gl.power?.(tvOn);
       }
     }
     const live = gl?.tick?.(now); // the TV screen animates (power-on, grain, roll bar, flicker)
+    if (gl && live && !document.hidden) {
+      sampled++;
+      if (dt > 0.025) slowFrames++;
+      if (sampled >= 90) {
+        if (slowFrames > 60) gl.degrade?.();
+        sampled = slowFrames = 0;
+      }
+    }
     const moved = p !== lastGlP || t !== lastGlT || tilting;
-    if (gl && (moved || (live && due(now)) || gl.dirty?.())) {
+    if (gl && (moved || (live && (gl.morphing?.() || due(now))) || gl.dirty?.())) {
       lastGlP = p;
       lastGlT = t;
       // TV settles into place (0.04 → 0.16) just before the card has fully arrived (0.10 → 0.18)
-      gl.render({ p, t: dissolve ? t : 0, enter: smooth(0.04, 0.16, p), px, py });
+      gl.render({ p, t: dissolve ? t : 0, enter: smooth(0.04, 0.16, p), px, py, mx: pointer.x, my: pointer.y });
     }
   }
 
@@ -240,8 +263,8 @@ function initAboutScene(sceneEl) {
     const beat = enter < 0.35 ? -1 : p < 0.42 ? 0 : 1;
     if (beat !== currentBeat) showBeat(beat);
     caption.style.opacity = String(enter * (1 - smooth(0.67, 0.74, p)));
-    // The TV follows the conversation: no signal → brand-blue word wall
-    const channel = p < 0.42 ? 0 : 1;
+    // The screen follows the story: screensaver (opening) → 1996 homepage → modern laptop
+    const channel = beat + 1;
     if (gl && channel !== lastChannel) {
       lastChannel = channel;
       gl.setChannel(channel);

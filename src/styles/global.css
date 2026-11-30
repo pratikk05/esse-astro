@@ -11,6 +11,9 @@
 
 /* `.container` is the FlowScale layout class (layout.css), not Tailwind's container utility. */
 @source not inline("container");
+/* Never scan the separate Sanity Studio app or build output for class names (huge, and not site markup). */
+@source not "../../studio";
+@source not "../../dist";
 
 @import "./tokens.css";
 @import "./base.css";
@@ -48,5 +51,11 @@ body {
     overflow-x: hidden;
     overflow-y: scroll;
     -webkit-overflow-scrolling: touch;
+  }
+  /* Lenis pauses (menu open) by putting .lenis-stopped on its scroller — here the body — and lenis.css
+     sets that to overflow: clip, which throws away the scroll position: the page jumped to the hero
+     under the menu and came back at the top. overflow: hidden locks scrolling but keeps the position. */
+  body.lenis.lenis-stopped {
+    overflow-y: hidden;
   }
 }

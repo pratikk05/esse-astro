@@ -23,13 +23,13 @@ const stripes = [
   <!-- Pixel ripple background (scripts/modules/pixel-background.js) -->
   <div class="pixel-bg-wrapper">
     <div class="pixel-section">
-      <div data-ripples="1" data-shape="dot" data-pixel-size="3" data-ink="#A9AEFF" class="bayer-dither-bg"></div>
+      <div data-ripples="1" data-shape="dot" data-pixel-size="3" class="bayer-dither-bg"></div>
     </div>
   </div>
 
   <div class="container">
     <div class="stats-wrapper relative flex flex-col items-stretch justify-between gap-figma-60 text-white padding-top-80 padding-bottom-160">
-      <div class="relative grid grid-cols-1 gap-figma-52 sm:grid-cols-3 lg:grid-cols-4">
+      <div class="stats-grid relative grid grid-cols-1 gap-figma-52 sm:grid-cols-3 lg:grid-cols-4">
         {
           stats.map((stat, i) => (
             <div class:list={["flex flex-col items-start justify-start gap-figma-64 border-l border-border-stat padding-left-24", i === 1 && "lg:col-start-3"]}>
@@ -56,7 +56,7 @@ const stripes = [
     {
       stripes.map((stripe) => (
         <div class:list={["stats-stripe flex items-center justify-end bg-white text-grey-90 uppercase padding-x-16", stripe.width]} data-stats-stripe>
-          <p class="flex items-center gap-figma-8 text-12 font-semibold">
+          <p class="stats-stripe-label flex items-center gap-figma-8 text-12 font-semibold">
             <StripeIcon class="size-4" aria-hidden="true" />
             {stripe.label}
           </p>
@@ -103,6 +103,37 @@ const stripes = [
         margin-left: calc(50% + 1.625rem);
         width: calc(562 * var(--px));
       }
+    }
+  }
+  /* Unlayered on purpose: must beat the spacing/width utility classes on these elements */
+    /* Phones: Figma "Home Page - Mobile UI / Metrics" (375 frame) — statement first, then the three
+     numbers stacked, then the stepped stripes (216 / 301 / 375 px wide). */
+  @media (width < 40rem) {
+    .stats-wrapper {
+      min-height: 0;
+      justify-content: flex-start;
+      gap: 6.875rem; /* 110px: statement → first number */
+      padding-top: 3rem; /* 48px to [02] */
+      padding-bottom: 10.375rem; /* 81px air + 85px of stripes */
+    }
+    .stats-statement {
+      order: -1;
+      gap: 1rem; /* [02] → heading: 16px */
+    }
+    .stats-statement > p {
+      font-size: 0.625rem; /* Label 04: 10px */
+    }
+    .stats-grid {
+      gap: 5rem; /* 80px between the stat blocks */
+    }
+    .stats-grid > div {
+      gap: 2.5rem; /* number → title: 40px */
+    }
+    .stats-stripe:nth-child(1) { width: 57.6%; }  /* 216 / 375 */
+    .stats-stripe:nth-child(2) { width: 80.27%; } /* 301 / 375 */
+    .stats-stripe:nth-child(3) { width: 100%; }
+    .stats-stripe-label {
+      font-size: 0.625rem; /* 10px tags */
     }
   }
 </style>

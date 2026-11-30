@@ -56,7 +56,7 @@ function initMenu(root) {
 
     if (desktop && cta) {
       // START A PROJECT: white → black (Figma open state)
-      tl.to(cta, { backgroundColor: "#000", borderColor: "#000", color: "#fff", borderRadius: 4, duration: 0.5, ease: "power2.out" }, 0.1);
+      tl.to(cta, { backgroundColor: "#000", borderColor: "#000", color: "#fff", duration: 0.5, ease: "power2.out" }, 0.1);
     }
     if (!desktop) {
       // Logo: light → dark over the white panel
@@ -75,9 +75,18 @@ function initMenu(root) {
     if (isOpen) tl.progress(1);
   }
 
+  // Scroll position when the menu opened. The scroll lock (html overflow + Lenis stop) can reset or
+  // nudge the page scroller — on touch devices that is the fixed <body> — so closing puts it back exactly.
+  let savedY = 0;
+  const restoreScroll = () => {
+    if (Math.abs(window.scrollY - savedY) > 1) window.scrollTo(0, savedY);
+    window.lenis?.scrollTo(savedY, { immediate: true, force: true }); // resync Lenis: no glide from a stale target
+  };
+
   function open() {
     if (isOpen) return;
     isOpen = true;
+    savedY = window.scrollY;
     panel.inert = false;
     if (main) main.inert = true;
     toggle.setAttribute("aria-expanded", "true");
@@ -98,6 +107,8 @@ function initMenu(root) {
     toggle.setAttribute("aria-label", "Open menu");
     document.documentElement.classList.remove("is-menu-open");
     window.lenis?.start();
+    restoreScroll();
+    requestAnimationFrame(restoreScroll); // once more after the lock's layout change has applied
     if (restoreFocus) toggle.focus({ preventScroll: true });
     // Close a bit faster than open
     tl.timeScale(reducedMotion.matches ? 20 : 1.6).reverse();

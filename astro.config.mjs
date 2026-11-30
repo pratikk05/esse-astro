@@ -48,5 +48,7 @@ export default defineConfig({
   integrations: [flowscaleStyleGuide()],
   vite: {
     plugins: [glslMinify(), tailwindcss()],
+    // The Sanity Studio in /studio is a separate app (own deps, ~500MB node_modules): never watch it
+    server: { watch: { ignored: ['**/studio/**'] } },
   },
 });

@@ -1,5 +1,5 @@
 /**
- * Selected Works — from Sanity (`project` documents, ordered in the Studio) with the original five
+ * Selected Works — from Sanity (`project` documents, drag-and-drop ordered in the Studio) with the original five
  * projects below as the local fallback (used when Sanity is off, unreachable or has no projects).
  * Covers are studio-lit device mockups; `gallery` feeds the hover preview window.
  */
@@ -58,11 +58,13 @@ export async function getWorks(): Promise<Work[]> {
       ["Platform", d.platform ?? "Webflow"],
       ["Website", (d.website ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "")],
     ].filter(([, v]) => v) as [string, string][],
+    // cropped to the card's shape around the focus point (hotspot) set in the Studio
     cover: {
-      src: urlFor(d.cover!).width(1220).url(),
-      srcset: `${urlFor(d.cover!).width(640).url()} 640w, ${urlFor(d.cover!).width(1220).url()} 1220w`,
+      src: urlFor(d.cover!).width(1220).height(1228).fit("crop").url(),
+      srcset: `${urlFor(d.cover!).width(640).height(644).fit("crop").url()} 640w, ${urlFor(d.cover!).width(1220).height(1228).fit("crop").url()} 1220w`,
       alt: d.cover!.alt ?? `${d.name} website`,
     },
-    gallery: (d.gallery ?? []).filter((g) => g.asset).map((g) => urlFor(g).width(900).height(900).fit("crop").url()),
+    // laptop-screen screenshots (16:10), sized for the ≤360px preview window on retina screens
+    gallery: (d.gallery ?? []).filter((g) => g.asset).map((g) => urlFor(g).width(1152).height(720).fit("crop").url()),
   }));
 }

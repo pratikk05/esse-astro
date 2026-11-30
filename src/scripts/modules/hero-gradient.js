@@ -18,7 +18,8 @@ function markReady(canvas) {
   canvas.dataset.ready = "1";
   requestAnimationFrame(() => {
     canvas.parentElement?.classList.add("is-ready");
-    if (canvas.id === "liquid-gradient-canvas") {
+    // (on return visits the saved still already marked the page ready — see Hero.astro)
+    if (canvas.id === "liquid-gradient-canvas" && document.documentElement.dataset.gradient !== "ready") {
       document.documentElement.dataset.gradient = "ready";
       document.documentElement.dataset.gradientAt = String(performance.now()); // when the bloom started
       document.dispatchEvent(new CustomEvent("uniflow:gradient-ready"));
@@ -66,14 +67,26 @@ function initHeroGradient(canvas) {
   gl.uniform3fv(loc("u_colors[0]"), new Float32Array(colors.flatMap((c) => c.match(/\d+/g).slice(0, 3).map((n) => n / 255))));
   gl.uniform1i(loc("u_colors_length"), colors.length);
 
-  const start = performance.now();
+  // Return visit: continue from the moment the saved still shows, so the hand-over is seamless.
+  const box = canvas.parentElement;
+  const resumeAt = Number(box?.dataset.still) || 0;
+  const start = performance.now() - resumeAt * 1000;
+  let still = box?.querySelector(".hg-still") || null;
   let raf = 0;
   let visible = true;
+  let saveNext = false;
   const draw = (now) => {
-    gl.uniform1f(uTime, (now - start) / 1000);
+    const t = (now - start) / 1000;
+    gl.uniform1f(uTime, t);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
+    if (saveNext) { saveNext = false; saveStill(canvas, t); } // must read the frame in the same task it was drawn
     markReady(canvas);
+    if (still) { const s = still; still = null; requestAnimationFrame(() => s.remove()); } // live now: drop the still
   };
+  // Once per visit, a few seconds in and while the browser is idle, keep a small still for next time.
+  if (canvas.id === "liquid-gradient-canvas" && !reducedMotion.matches) {
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(() => (saveNext = true), { timeout: 3000 }), 5000);
+  }
 
   function resize() {
     // Rendered at 1× CSS resolution: the gradient is soft and the shader's dither is sized per CSS
@@ -103,6 +116,18 @@ function initHeroGradient(canvas) {
   watchVisibility(canvas, (v) => { visible = v; if (v) play(); }, "0px");
   reducedMotion.addEventListener("change", play);
   play();
+}
+
+/** Small JPEG of the current frame + its shader time, for Hero.astro to paint on the next visit. */
+function saveStill(canvas, t) {
+  try {
+    const w = Math.min(480, canvas.width), h = Math.max(1, Math.round((w * canvas.height) / canvas.width));
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    c.getContext("2d").drawImage(canvas, 0, 0, w, h);
+    localStorage.setItem("uniflow:hero-gradient", JSON.stringify({ v: 1, t: Math.round(t * 1000) / 1000, img: c.toDataURL("image/jpeg", 0.8) }));
+  } catch {} // private mode / storage full: simply no still next time
 }
 
 document.querySelectorAll("#liquid-gradient-canvas, [data-liquid-gradient]").forEach(initHeroGradient);

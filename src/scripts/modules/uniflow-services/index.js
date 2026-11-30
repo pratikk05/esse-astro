@@ -224,12 +224,15 @@ function initializeMobileServices(){
  const live=reduce?null:createMobileModel(); // reduced motion keeps the still render
  const ICON_OPEN="/uniflow/img/svg-5-a9a4.svg",ICON_CLOSED="/uniflow/img/svg-4-ce2f.svg";
  const MARGIN={copy:16,art:32};
+ // One duration and one curve for everything that moves (heights, fade, icon, page scroll), so the
+ // accordion opens and closes as a single smooth motion: no overshoot, nothing out of step.
+ const DUR=.6,EASE='power2.inOut',easeInOut=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
  const parts=row=>({copy:row.querySelector('.ms-copy'),art:row.querySelector('.ms-art'),img:row.querySelector('.ms-art img'),icon:row.querySelector('.ms-icon'),button:row.querySelector('button')});
  const scroller=()=>window.__bodyScroller?document.body:document.scrollingElement;
  function setIcon(icon,open){
   if(reduce){icon.src=open?ICON_OPEN:ICON_CLOSED;return;}
-  gsap.timeline().to(icon,{rotate:open?90:-90,scale:.6,duration:.18,ease:'power2.in',onComplete:()=>{icon.src=open?ICON_OPEN:ICON_CLOSED;}})
-   .fromTo(icon,{rotate:open?-90:90},{rotate:0,scale:1,duration:.35,ease:'back.out(2)'});
+  gsap.timeline().to(icon,{rotate:open?90:-90,opacity:0,duration:DUR*.4,ease:'power2.in',onComplete:()=>{icon.src=open?ICON_OPEN:ICON_CLOSED;}})
+   .fromTo(icon,{rotate:open?-90:90,opacity:0},{rotate:0,opacity:1,duration:DUR*.6,ease:'power2.out'});
  }
  function close(row){
   const {copy,art,icon,button}=parts(row);
@@ -238,20 +241,19 @@ function initializeMobileServices(){
   gsap.killTweensOf([copy,art]);
   if(reduce){copy.hidden=art.hidden=true;return 0;}
   const h=copy.offsetHeight+MARGIN.copy+art.offsetHeight+MARGIN.art;
-  gsap.to(copy,{height:0,marginTop:0,opacity:0,duration:.55,ease:'power3.inOut',onComplete:()=>{copy.hidden=true;gsap.set(copy,{clearProps:'height,marginTop,opacity'});}});
-  gsap.to(art,{height:0,marginTop:0,opacity:0,duration:.65,ease:'power3.inOut',onComplete:()=>{art.hidden=true;gsap.set(art,{clearProps:'height,marginTop,opacity'});}});
+  gsap.to(copy,{height:0,marginTop:0,opacity:0,duration:DUR,ease:EASE,onComplete:()=>{copy.hidden=true;gsap.set(copy,{clearProps:'height,marginTop,opacity'});}});
+  gsap.to(art,{height:0,marginTop:0,opacity:0,duration:DUR,ease:EASE,onComplete:()=>{art.hidden=true;gsap.set(art,{clearProps:'height,marginTop,opacity'});}});
   return h;
  }
  function open(row){
-  const {copy,art,img,icon,button}=parts(row);
+  const {copy,art,icon,button}=parts(row);
   row.setAttribute('data-open','');button.setAttribute('aria-expanded','true');setIcon(icon,true);
   live?.attach(row,rows.indexOf(row));
-  gsap.killTweensOf([copy,art,img]);
+  gsap.killTweensOf([copy,art]);
   copy.hidden=art.hidden=false;
   if(reduce)return;
-  gsap.fromTo(copy,{height:0,marginTop:0,opacity:0,y:-6},{height:'auto',marginTop:MARGIN.copy,opacity:1,y:0,duration:.6,ease:'power3.out',clearProps:'height,marginTop,opacity,transform'});
-  gsap.fromTo(art,{height:0,marginTop:0,opacity:0},{height:'auto',marginTop:MARGIN.art,opacity:1,duration:.75,ease:'power3.inOut',delay:.05,clearProps:'height,marginTop,opacity'});
-  gsap.fromTo(img,{scale:1.12,clipPath:'inset(18% 0% 18% 0%)'},{scale:1,clipPath:'inset(0% 0% 0% 0%)',duration:1.1,ease:'expo.out',delay:.15,clearProps:'transform,clipPath'});
+  gsap.fromTo(copy,{height:0,marginTop:0,opacity:0},{height:'auto',marginTop:MARGIN.copy,opacity:1,duration:DUR,ease:EASE,clearProps:'height,marginTop,opacity'});
+  gsap.fromTo(art,{height:0,marginTop:0,opacity:0},{height:'auto',marginTop:MARGIN.art,opacity:1,duration:DUR,ease:EASE,clearProps:'height,marginTop,opacity'});
  }
  // Scroll so the opened row's title sits just below the fixed nav buttons. Accounts for the row
  // above that is collapsing at the same time (its height disappears from the final layout).
@@ -259,7 +261,7 @@ function initializeMobileServices(){
   const navGap=88;
   const el=scroller();
   const target=el.scrollTop+row.getBoundingClientRect().top-collapsingAbove-navGap;
-  if(window.lenis)window.lenis.scrollTo(target,{duration:reduce?0:1.1,easing:t=>1-Math.pow(1-t,4)});
+  if(window.lenis)window.lenis.scrollTo(target,{duration:reduce?0:DUR,easing:easeInOut});
   else el.scrollTo({top:target,behavior:reduce?'auto':'smooth'});
  }
  function select(index){

@@ -34,10 +34,13 @@
 .header-bracket { height: 1rem; border: 1px solid var(--border); border-bottom: 0; flex: none; }
 .header-row { position: relative; height: 3.25rem; display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
 .section-label { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); text-transform: uppercase; }
-.section-label::before { content: ""; display: block; width: 4px; height: 4px; background: var(--muted); flex: none; }
+.section-label::before { content: ""; display: block; width: 4px; height: 4px; background: var(--color-accent); flex: none; }
 .section-label h2 { font-weight: inherit; }
 .process-intro { grid-column: 2; padding-left: 7px; text-transform: uppercase; color: var(--muted); line-height: 1; }
 .process-counter { position: absolute; top: 0; right: 0; color: var(--ink); }
+/* Rolling step number (uniflow-process.js): the leaving number overlaps the incoming one in a clip mask */
+.step-mask { display: inline-grid; overflow: clip; overflow-clip-margin: 0.05em; vertical-align: top; }
+.step-mask > .step-num { grid-area: 1 / 1; display: inline-block; }
 
 /* ---- Cards + canvas ---- */
 .process-wrap { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; }
@@ -93,7 +96,6 @@
   .header-bracket { height: 8px; }
   .header-row { height: 12px; display: flex; flex-direction: row; justify-content: space-between; align-items: center; }
   .process-intro { display: none; }
-  .section-label::before { background: var(--blue); }
   .process-counter { position: static; color: var(--muted); }
   .process_card { padding: 1.25rem 1.5rem 2.75rem; }
   .process_card h2 { width: 100%; }

@@ -11,6 +11,26 @@ import { cappedDpr } from '../lib/particles.js';
   const cards = [...row.children];
   const counter = document.getElementById('current-step');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  // Step counter: the number rolls like the site's other text swaps — the old number leaves upward out
+  // of a mask and the new one rises in from below, always upward whichever way the visitor scrolls.
+  counter.classList.add('step-mask');
+  let shownStep = counter.textContent.trim();
+  counter.innerHTML = `<span class="step-num">${shownStep}</span>`;
+  const EASE_IN = 'cubic-bezier(0.55, 0, 0.75, 0.05)', EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+  function setStep(text) {
+    if (text === shownStep) return;
+    shownStep = text;
+    const next = Object.assign(document.createElement('span'), { className: 'step-num', textContent: text });
+    if (reduced.matches) { counter.replaceChildren(next); return; }
+    [...counter.children].forEach((old) => {
+      old.classList.add('is-leaving');
+      old.getAnimations().forEach((a) => a.cancel());
+      old.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-110%)', opacity: 0 }], { duration: 320, easing: EASE_IN, fill: 'forwards' })
+        .finished.then(() => old.remove(), () => {});
+    });
+    counter.append(next);
+    next.animate([{ transform: 'translateY(110%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 700, delay: 120, easing: EASE_OUT, fill: 'backwards' });
+  }
   const headingReveals=new WeakMap();
   const scrambleAlphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
   cards.forEach(card=>{
@@ -120,7 +140,7 @@ import { cappedDpr } from '../lib/particles.js';
     const guideY=road-R;
     ctx.moveTo(0,guideY);ctx.lineTo(W,guideY);ctx.stroke();
     ctx.setLineDash([]);ctx.globalAlpha=1;
-    counter.textContent=String(Math.min(4,Math.floor(p*4)+1)).padStart(2,'0');
+    setStep(String(Math.min(4,Math.floor(p*4)+1)).padStart(2,'0'));
     const desktop = innerWidth >= 992;
     cards.forEach((card,i)=>{
       card.setAttribute('data-active',String(i===Math.min(3,Math.floor(p*4))));

@@ -2,17 +2,17 @@
 /**
  * Our stack — "The Tools Behind The Work". A port of the Esse Tools Orbit prototype
  * (~/Downloads/Esse Tools Orbit/light.html), with the type on FlowScale classes:
- *   Tag "OUR STACK" · heading-48 (heading-40 on mobile) · para-14 · text-12 caption · text-11 filters.
+ *   Tag "OUR STACK" · heading-48 · para-14 · text-12 caption (focused tool name + use, mobile).
  *
  * Desktop: the orbit is drawn in the prototype's own pixel values inside `.tl-frame`, which is zoomed
  * to 0.75 exactly as the prototype page is, so the geometry is identical. The copy sits outside the zoom
  * at the sizes the prototype actually shows on screen.
- * Mobile (< 62rem): the prototype's grid layout: copy, orbit turned vertical, filters in rows of three.
+ * Mobile (< 62rem): the prototype's grid layout: copy, orbit turned vertical, the focused tool's caption.
  *
  * Hub: pixel "u" whose squares pop teal on each pulse.
  * Every 2.2s the hub pulses and the next tool turns into focus inside the frosted pill. Filters dim the
  * other tools and list the matches. The grid ripples where you click. Pauses off-screen.
- * Logos: public/images/tools/<name>.svg (from the prototype). To change the stack, edit `tools` / `groups`.
+ * Logos: public/images/tools/<name>.svg (from the prototype). To change the stack, edit `tools`.
  * To remove: delete <Tools /> and its import in src/pages/index.astro, this file and public/images/tools/.
  */
 import Tag from "../ui/Tag.astro";
@@ -39,20 +39,12 @@ const tools: [string, string][] = [
   ["Search Console", "Indexing, search health and SEO tracking."],
 ];
 const slug = (n: string) => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-const groups: Record<string, string[]> = {
-  All: tools.map(([n]) => n),
-  Design: ["Figma", "Blender", "Webflow", "Framer"],
-  Build: ["Webflow", "Framer", "Astro", "Next.js", "React", "TypeScript", "Tailwind CSS", "Sanity"],
-  "Motion & 3D": ["Blender", "GSAP", "Three.js", "Rive"],
-  Commerce: ["Shopify"],
-  Launch: ["Vercel", "GitHub", "Analytics", "Search Console"],
-};
 
 // Hub mark: pixel "u" (5×5 squares, electric blue). The squares pop teal on every pulse.
 const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
 ---
 
-<section id="stack" class="tl" aria-labelledby="tl-title" data-tl data-groups={JSON.stringify(groups)}>
+<section id="stack" class="tl" aria-labelledby="tl-title" data-tl>
   <canvas class="tl-grid" aria-hidden="true" data-tl-grid></canvas>
 
   <!-- Orbit (prototype pixels; zoomed 0.75 on desktop, grid items on mobile) -->
@@ -77,14 +69,14 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
     <!-- Focused tool, beside the "u" (desktop): name + what we use it for, swapped word by word -->
     <div class="tl-focus" data-tl-focus>
       <p class="tl-focus-name" data-tl-name></p>
-      <p class="tl-focus-use" data-tl-use></p>
+      <p class="tl-focus-use para-16" data-tl-use></p>
     </div>
   </div>
 
   <div class="tl-copy">
     <div class="tl-intro" data-tl-intro>
       <div class="tl-eyebrow" data-fade><Tag label="OUR STACK" /></div>
-      <h2 id="tl-title" class="tl-title heading-48 max-[61.99rem]:heading-40 text-grey-90" data-split>The Tools<br />Behind The Work</h2>
+      <h2 id="tl-title" class="tl-title heading-48 text-grey-90" data-split>The Tools<br />Behind The Work</h2>
       <p class="tl-lead para-14 text-grey-70" data-fade="1">
         We pick the tools for each project, from a <br class="tl-br" />Webflow site your team can edit to a custom <br class="tl-br" />storefront built with Next.js.
       </p>
@@ -92,13 +84,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
 
     <div class="tl-browser">
       <div>
-        <p class="tl-caption text-12 text-grey-60" data-tl-caption><span class="tl-caption-name text-grey-90" data-tl-name></span><span data-tl-use></span></p>
-        <div class="tl-filters" role="group" aria-label="Filter tools">
-          {Object.keys(groups).map((g, i) => (
-            <button type="button" class="tl-filter text-11" data-tl-filter={g} aria-pressed={i === 0 ? "true" : "false"}>{g}</button>
-          ))}
-        </div>
-        <ul class="tl-results" aria-label="Matching tools" data-tl-results hidden></ul>
+        <p class="tl-caption text-grey-60" data-tl-caption><span class="tl-caption-name text-grey-90" data-tl-name></span><span class="para-14" data-tl-use></span></p>
       </div>
     </div>
   </div>
@@ -107,7 +93,6 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
   <script>
     // ---- Orbit: same layout and rhythm as the prototype ----
     document.querySelectorAll<HTMLElement>("[data-tl]").forEach((root) => {
-      const groups: Record<string, string[]> = JSON.parse(root.dataset.groups || "{}");
       const arms = [...root.querySelectorAll<HTMLElement>("[data-tl-arm]")];
       const hub = root.querySelector<HTMLElement>("[data-tl-hub]")!;
       // Name + use of the focused tool, beside the hub (desktop) and in the caption (mobile)
@@ -136,17 +121,15 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
         [...names, ...uses].forEach((el, k) => words(el).forEach((w, i) =>
           w.animate([{ transform: "translateY(105%)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], { duration: 900, delay: (el.dataset.tlUse !== undefined ? 120 : 0) + i * 22, easing: EASE_OUT, fill: "backwards" })));
       }
-      const results = root.querySelector<HTMLUListElement>("[data-tl-results]")!;
-      const filters = [...root.querySelectorAll<HTMLButtonElement>("[data-tl-filter]")];
       const R = 315;
       let index = 0, timer = 0, delay = 0;
 
-      // Focused tool at 90° (beside the hub), seven neighbours each side shrinking 120 → 80px.
+      // Focused tool at 90° (beside the hub), five neighbours each side shrinking 120 → 80px.
       function layout() {
         const n = arms.length;
         const states = [{ i: index, angle: 90, size: 120 }];
         let offset = ((156 / R) * 180) / Math.PI;
-        for (let a = 0; a < 7; a++) {
+        for (let a = 0; a < 5; a++) {
           const size = Math.max(120 - (a + 2) * 10, 80), margin = Math.min(36 + (a + 2) * 2, 40);
           states.push({ i: index + a + 1, angle: 90 + offset, size }, { i: index - a - 1, angle: 90 - offset, size });
           offset += (((margin + size) / R) * 180) / Math.PI;
@@ -162,28 +145,41 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
         }
       }
 
-      function step() {
+      // Move the wheel by `dir` tools (+1 next, −1 previous)
+      function step(dir = 1) {
+        clearTimeout(delay);
         hub.classList.remove("is-pulse"); void hub.offsetWidth; hub.classList.add("is-pulse");
         textOut();
         delay = window.setTimeout(() => {
-          index = (index + 1) % arms.length;
+          index = (index + dir + arms.length) % arms.length;
           layout();
           textIn(arms[index].dataset.name || "", arms[index].dataset.use || "");
         }, 400);
       }
-      const start = () => { if (!timer) timer = window.setInterval(step, 2200); };
-      const stop = () => { clearInterval(timer); clearTimeout(delay); timer = 0; };
-      new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(root);
+      let onScreen = false, resumeAt = 0;
+      const start = () => { if (!timer) timer = window.setInterval(() => step(1), 2200); };
+      const stop = () => { clearInterval(timer); clearTimeout(resumeAt); timer = 0; };
+      new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onScreen ? start() : (stop(), clearTimeout(delay)); }).observe(root);
 
-      // Filters: dim the other tools and list the matches
-      filters.forEach((btn) => btn.addEventListener("click", () => {
-        const g = btn.dataset.tlFilter!;
-        const matches = new Set(groups[g] || []);
-        filters.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-        arms.forEach((arm) => arm.classList.toggle("is-muted", !matches.has(arm.dataset.name!)));
-        results.hidden = g === "All";
-        results.replaceChildren(...(g === "All" ? [] : [...matches].map((n) => Object.assign(document.createElement("li"), { className: "para-14", textContent: n }))));
-      }));
+      // Touch: swipe sideways on the wheel to change tool by hand (left = next, the tool on the right;
+      // right = previous). Vertical swipes scroll as normal. The auto-rotation waits a moment after a
+      // swipe, then carries on from the chosen tool.
+      let sx = 0, sy = 0, tracking = false;
+      root.addEventListener("touchstart", (e) => {
+        const t = e.touches[0];
+        tracking = e.touches.length === 1 && !(e.target as HTMLElement).closest("[data-tl-intro], a, button");
+        sx = t.clientX; sy = t.clientY;
+      }, { passive: true });
+      root.addEventListener("touchend", (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+        stop();
+        step(dx < 0 ? 1 : -1);
+        resumeAt = window.setTimeout(() => { if (onScreen) start(); }, 3500);
+      }, { passive: true });
+
 
       layout();
       names.forEach((el) => fill(el, arms[index].dataset.name || ""));
@@ -337,7 +333,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
     /* ---------- Orbit (prototype px; the frame is zoomed 0.75 on desktop) ---------- */
     .tl-frame {
       --spring: linear(0, 0.026 1.8%, 0.108 3.9%, 0.59 12.2%, 0.792 16.5%, 0.931 21%, 0.978 23.4%, 1.01 25.9%, 1.033 29.3%, 1.04 33.3%, 1.001 56.9%, 1);
-      --orbit-scale: 1.425; /* 1.25 × 1.14 */
+      --orbit-scale: 1.15; /* tighter semicircle: ~5 tools each side of the pill */
       --orbit-shift: 350px 35px;
       position: relative;
       max-width: 976px;
@@ -381,8 +377,8 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       transform-origin: 523px 50%;
       transform: translateY(-50%) scale(var(--orbit-scale));
       translate: var(--orbit-shift);
-      -webkit-mask-image: conic-gradient(from 270deg, transparent 20.9654deg, black 108deg 180deg, black 212deg, transparent 253deg);
-      mask-image: conic-gradient(from 270deg, transparent 20.9654deg, black 108deg 180deg, black 212deg, transparent 253deg);
+      -webkit-mask-image: conic-gradient(from 270deg, transparent 8deg, black 70deg 180deg, black 230deg, transparent 262deg);
+      mask-image: conic-gradient(from 270deg, transparent 8deg, black 70deg 180deg, black 230deg, transparent 262deg);
     }
     /* Two rings, cut out where the pill sits */
     .tl-wheel::before,
@@ -391,7 +387,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       content: "";
       position: absolute;
       inset: 84px;
-      border: 1px solid #a0b7ff38;
+      border: 1px solid #a0b7ff5c; /* the arc line, clearly visible */
       border-radius: 50%;
       -webkit-mask: linear-gradient(#000 0 0), var(--cutout) var(--cutout-x) center / 352px 160px no-repeat;
       -webkit-mask-composite: xor;
@@ -432,9 +428,6 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       height: 36px;
       object-fit: contain;
       place-self: center;
-    }
-    .tl-arm.is-muted .tl-disc {
-      opacity: 0.32;
     }
     /* Glass: the focused disc and the hub */
     .tl-arm.is-focal .tl-disc,
@@ -502,6 +495,10 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       max-width: 352.5px;
       margin: 0;
     }
+    /* Desktop: just the copy and the orbit (the focused tool sits beside the hub); mobile shows the caption */
+    @media (width >= 62rem) {
+      .tl-browser { display: none; }
+    }
     .tl-browser {
       position: absolute;
       left: 0;
@@ -538,9 +535,6 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
     }
     .tl-focus-use {
       max-width: 340px;
-      font: 400 calc(12px / 0.75) / 1.45 var(--font-tertiary);
-      letter-spacing: var(--tracking-mono, 0);
-      text-transform: uppercase;
       color: var(--color-grey-60);
     }
     /* word masks for the swap */
@@ -554,48 +548,6 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
     .tl :global(.tl-w > span) {
       display: inline-block;
     }
-    .tl-filters {
-      display: inline-flex;
-      flex-wrap: wrap;
-      padding: 1px 0 0 1px;
-    }
-    .tl-filter {
-      min-height: 30px;
-      margin: -1px 0 0 -1px;
-      padding: 6.75px 9px;
-      border: 1px solid var(--color-border);
-      border-radius: 0;
-      background: var(--color-white);
-      color: var(--color-grey-90);
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    .tl-filter:hover {
-      color: var(--color-secondary);
-    }
-    .tl-filter[aria-pressed="true"] {
-      color: var(--color-grey-90);
-    }
-    .tl-filter[aria-pressed="true"]::before { content: "("; }
-    .tl-filter[aria-pressed="true"]::after { content: ")"; }
-    .tl-filter:focus-visible {
-      position: relative;
-      z-index: 1;
-      outline: 2px solid var(--color-secondary);
-      outline-offset: -3px;
-    }
-    .tl-results {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4.5px 9.75px;
-      margin: 6px 0 0;
-      padding: 0;
-      list-style: none;
-      color: var(--color-grey-70);
-    }
-    .tl-results[hidden] {
-      display: none;
-    }
 
     /* ---------- Mobile: the prototype's grid layout (no zoom) ---------- */
     @media (width < 62rem) {
@@ -606,8 +558,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
         grid-template-rows: auto 290px auto;
         align-content: start;
         gap: 18px;
-        min-height: 100svh;
-        padding: 45px 20px calc(32px + 136px);
+        padding: 45px 20px calc(24px + 72px); /* + the caption's 72px shift below the orbit */
         text-align: center;
       }
       .tl-frame,
@@ -681,7 +632,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
         width: min(100%, 420px);
         max-width: none;
         margin: 0 auto;
-        translate: 0 136px;
+        translate: 0 72px;
       }
       .tl-focus {
         display: none;
@@ -693,25 +644,10 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
         width: min(260px, 100%);
         min-height: 3.6em;
         margin: 0 auto 12px;
-        text-transform: uppercase;
       }
       .tl-caption-name {
-        font: 500 1.125rem / 1.1 var(--font-secondary);
+        font: 500 1.75rem / 1.1 var(--font-secondary);
         letter-spacing: -0.02em;
-        text-transform: none;
-      }
-      .tl-filters {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
-      .tl-filter {
-        min-height: 32px;
-        padding: 7px 4px;
-      }
-      .tl-results {
-        justify-content: center;
-        gap: 6px 13px;
-        margin-top: 8px;
       }
     }
     @media (width < 22.5rem) {
@@ -743,6 +679,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
 
 <style>
   /* Unlayered: line-heights from the prototype that the text-12 / text-11 utilities would otherwise reset */
-  .tl-caption { line-height: 1.15; letter-spacing: -0.02em; }
-  .tl-filter { line-height: 1.2; }
+  .tl-caption-name { line-height: 1.15; }
+  /* desktop: para-16 sized up for the orbit frame's 0.75 zoom (unlayered, so it beats the utility) */
+  @media (width >= 62rem) { .tl-focus-use { font-size: calc(16px / 0.75); } }
 </style>
