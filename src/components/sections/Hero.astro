@@ -1,5 +1,6 @@
 ---
 import HeroFeatured from "../ui/HeroFeatured.astro"; // "Featured work" card — remove this + <HeroFeatured /> to undo
+import PixelArrow from "../ui/PixelArrow.astro";
 ---
 
 <section class="section bg-black text-white" data-overlap-under="plain" data-chat-hide>
@@ -32,7 +33,7 @@ import HeroFeatured from "../ui/HeroFeatured.astro"; // "Featured work" card —
               <ellipse class="hero-meridian" cx="10.5" cy="10.5" rx="9.6" ry="9.6" vector-effect="non-scaling-stroke" />
             </g>
           </svg>
-          <p class="text-12">BASED IN MUMBAI</p>
+          <p class="text-12">MUMBAI, WORKING WORLDWIDE</p>
         </div>
       </div>
     </div>
@@ -42,16 +43,16 @@ import HeroFeatured from "../ui/HeroFeatured.astro"; // "Featured work" card —
   <div class="container">
     <div class="relative z-1 hero-content flex h-lvh flex-col padding-top-128 max-md:pt-[9.5rem]">
       <h1 class="hero-title heading-64" data-reveal="lift" style="--reveal-order: 1">
-        We Make <br />Websites That Hold <br />Your Attention
+        Websites That Hold <br />Attention And <br />Win Clients
       </h1>
       <div class="hero-intro-block">
         <p class="hero-intro para-14 font-normal" data-reveal style="--reveal-order: 2">
-          We design and build high-performance websites for ambitious brands,
-          startups and companies that refuse to look ordinary.
+          Uniflow is a design and development studio. We plan, design and build fast, custom
+          websites in Webflow, Framer and Astro, then stay on to keep them growing.
         </p>
         <a href="/contact" class="project-cta margin-top-32" data-theme="dark" data-reveal style="--reveal-order: 3">
           <span class="project-cta-icon" aria-hidden="true">
-            <svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2" /></svg>
+            <PixelArrow />
           </span>
           <span class="project-cta-label text-11 font-bold">START A PROJECT</span>
         </a>

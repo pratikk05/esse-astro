@@ -1,0 +1,116 @@
+---
+/** Terms & Conditions (/terms). Company details: src/data/legal.ts. Layout: components/legal/LegalPage.astro. */
+import LegalPage from "../components/legal/LegalPage.astro";
+import { LEGAL } from "../data/legal";
+
+const sections = [
+  { id: "about", title: "About these terms" },
+  { id: "using-the-site", title: "Using this website" },
+  { id: "intellectual-property", title: "Intellectual property" },
+  { id: "portfolio", title: "Our work and client projects" },
+  { id: "content", title: "Blog and information" },
+  { id: "enquiries", title: "Enquiries and communication" },
+  { id: "services", title: "Our services" },
+  { id: "third-party", title: "Third-party links and tools" },
+  { id: "disclaimer", title: "Disclaimer" },
+  { id: "liability", title: "Limitation of liability" },
+  { id: "privacy", title: "Privacy" },
+  { id: "changes", title: "Changes to these terms" },
+  { id: "law", title: "Governing law" },
+  { id: "contact", title: "Contact us" },
+];
+const mail = `mailto:${LEGAL.email}`;
+---
+
+<LegalPage
+  title="Terms & Conditions"
+  metaTitle="Terms & Conditions | Uniflow"
+  description="The terms that apply when you use the Uniflow website, including intellectual property, our portfolio, enquiries and how our project work is agreed."
+  intro={`These terms apply when you visit or use the ${LEGAL.brand} website. By using the site you agree to them, so please read them carefully. If you do not agree, please do not use the site.`}
+  sections={sections}
+>
+  <section id="about">
+    <h2>About these terms</h2>
+    <p>This website is operated by {LEGAL.brand} (“we”, “us”, “our”), a web design and development studio based in {LEGAL.location}. “You” means anyone visiting or using the website.</p>
+    <p>These terms cover the website only. Any design, development or other services we provide are governed by a separate written proposal or agreement, as explained in <a href="#services">Our services</a>.</p>
+  </section>
+
+  <section id="using-the-site">
+    <h2>Using this website</h2>
+    <p>You are welcome to browse the site, read our work and blog, and contact us. When you do, you agree not to:</p>
+    <ul>
+      <li>Use the site in any way that breaks the law or these terms.</li>
+      <li>Try to gain unauthorised access to the site, its servers or any connected system.</li>
+      <li>Disrupt or overload the site, or introduce viruses or other harmful code.</li>
+      <li>Copy, scrape or harvest content or data from the site in bulk, including to train AI models, without our written permission.</li>
+      <li>Send spam, false information or messages meant to harass or mislead through our forms or chat.</li>
+    </ul>
+    <p>We may update, change or take down any part of the site at any time, and we do not guarantee it will always be available or error-free.</p>
+  </section>
+
+  <section id="intellectual-property">
+    <h2>Intellectual property</h2>
+    <p>Unless stated otherwise, everything on this website, including its design, code, text, graphics, 3D models and animation we created, our logo and our brand, belongs to {LEGAL.brand} or our licensors and is protected by copyright and other intellectual property laws.</p>
+    <p>You may view the site and share links to it. You may not copy, reproduce, modify or republish its content or design for commercial use without our written permission. Short quotes from our blog are welcome if you credit {LEGAL.brand} and link to the original post.</p>
+    <p>Some elements are used under licence from third parties, such as fonts, icons and certain 3D models, and remain the property of their owners.</p>
+  </section>
+
+  <section id="portfolio">
+    <h2>Our work and client projects</h2>
+    <p>Our portfolio shows work we have designed or built for our clients. The client names, logos, trademarks and website content shown belong to those clients and are displayed with their permission or for portfolio purposes only. Showing a project does not mean the client endorses this website.</p>
+    <p>Images of client websites, including device mockups, show the work at a point in time. The live sites may have changed since.</p>
+  </section>
+
+  <section id="content">
+    <h2>Blog and information</h2>
+    <p>Our blog and other content are for general information. We work hard to keep it accurate and up to date, but tools, platforms and prices change, so it is not professional, legal or financial advice for your situation. Please check important details before relying on them, or contact us for advice on your project.</p>
+  </section>
+
+  <section id="enquiries">
+    <h2>Enquiries and communication</h2>
+    <p>When you contact us through the contact form, the chat assistant or email, please give accurate information. Sending an enquiry or booking a call does not create a contract or commit either of us to a project.</p>
+    <p>How we handle the information you send is explained in our <a href="/privacy">Privacy Policy</a>.</p>
+  </section>
+
+  <section id="services">
+    <h2>Our services</h2>
+    <p>Prices, timelines and scope shown or discussed on this website are indicative only. Every project is agreed in a written proposal or agreement that sets out the scope, fees, payment terms, timelines, ownership of the final work and other terms. If anything in that agreement differs from these terms, the agreement applies to the project.</p>
+  </section>
+
+  <section id="third-party">
+    <h2>Third-party links and tools</h2>
+    <p>This website links to other websites, such as client sites, tools we recommend and social networks. We do not control them and are not responsible for their content, availability or privacy practices. Visiting them is at your own risk, under their own terms.</p>
+  </section>
+
+  <section id="disclaimer">
+    <h2>Disclaimer</h2>
+    <p>The website and its content are provided “as is” and “as available”. To the extent the law allows, we make no promises or warranties that the site will be uninterrupted, secure or free from errors, or that its content is complete or suitable for a particular purpose.</p>
+  </section>
+
+  <section id="liability">
+    <h2>Limitation of liability</h2>
+    <p>To the extent permitted by law, {LEGAL.brand} will not be liable for any indirect, incidental or consequential loss, or any loss of profit, revenue, data or business opportunity, arising from your use of, or inability to use, this website or its content.</p>
+    <p>Nothing in these terms limits liability that cannot be limited by law. Liability for project work is set out in the agreement for that project.</p>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <p>Your use of this website is also covered by our <a href="/privacy">Privacy Policy</a>, which explains what information we collect, how we use it and your rights, including how we use cookies.</p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to these terms</h2>
+    <p>We may update these terms from time to time. The “last updated” date at the top shows the latest version. By continuing to use the website after a change, you accept the updated terms.</p>
+  </section>
+
+  <section id="law">
+    <h2>Governing law</h2>
+    <p>These terms are governed by the laws of India. Any dispute relating to this website or these terms will be subject to the exclusive jurisdiction of the courts in Mumbai, Maharashtra.</p>
+    <p>If any part of these terms is found to be unenforceable, the rest will remain in effect.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Contact us</h2>
+    <p>Questions about these terms? Email us at <a href={mail}>{LEGAL.email}</a>. We are based in {LEGAL.location}.</p>
+  </section>
+</LegalPage>

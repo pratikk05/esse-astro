@@ -116,7 +116,7 @@
     function ask(placeholder: string, type: string, submit: (v: string) => void) {
       const f = document.createElement("form");
       f.className = "cb-form";
-      f.innerHTML = `<input class="text-12" name="v" type="${type}" required placeholder="${placeholder}" aria-label="${placeholder}"><button type="submit" class="cb-send" aria-label="Send"><svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2"/></svg></button>`;
+      f.innerHTML = `<input class="text-12" name="v" type="${type}" required placeholder="${placeholder}" aria-label="${placeholder}"><button type="submit" class="cb-send" aria-label="Send"><svg viewBox="0 0 11.289 11.2895" width="12" height="12" fill="none" aria-hidden="true"><path transform="translate(11.289 0) scale(-1 1)" fill="currentColor" d="M8.00535 4.9248H6.56644V6.36371H8.00535V4.9248Z M6.36391 4.92578H4.92508V6.36468H6.36391V4.92578Z M4.722 8.20801H3.2831V9.64688H4.722V8.20801Z M6.36393 9.85059H4.9251V11.2895H6.36393V9.85059Z M6.36387 0H4.92503V1.43887H6.36387V0Z M11.289 4.92578H9.85005V6.36468H11.289V4.92578Z M9.6475 4.92578H8.20866V6.36468H9.6475V4.92578Z M3.08056 3.2832H1.64172V4.72207H3.08056V3.2832Z M4.72249 4.92578H3.28358V6.36468H4.72249V4.92578Z M3.0803 4.9248H1.64147V6.36371H3.0803V4.9248Z M1.4389 4.92578H0V6.36468H1.4389V4.92578Z M4.72221 1.6416H3.28331V3.08047H4.72221V1.6416Z M3.0808 6.56738H1.64197V8.00625H3.0808V6.56738Z"/></svg></button>`;
       f.addEventListener("submit", (e) => {
         e.preventDefault();
         const v = (f.elements.namedItem("v") as HTMLInputElement).value.trim();

@@ -1,0 +1,173 @@
+---
+/**
+ * Shared layout for the legal pages (/terms, /privacy): tag + title + "last updated", a sticky contents
+ * list beside a narrow, readable article. Sections are <section id="…"><h2>…</h2>…</section> in the slot;
+ * pass the same ids + titles as `sections` for the contents list.
+ */
+import Layout from "../../layouts/Layout.astro";
+import Navbar from "../global/Navbar.astro";
+import Footer from "../sections/Footer.astro";
+import Tag from "../ui/Tag.astro";
+import { LEGAL } from "../../data/legal";
+
+interface Props {
+  title: string;
+  metaTitle: string;
+  description: string;
+  intro: string;
+  sections: { id: string; title: string }[];
+}
+const { title, metaTitle, description, intro, sections } = Astro.props;
+---
+
+<Layout title={metaTitle} description={description}>
+  <Navbar home={false} theme="light" />
+  <main>
+    <article class="lg-page section section-pixel" aria-labelledby="lg-title">
+      <div class="white-fade" aria-hidden="true"></div>
+      <div class="container relative">
+        <header class="lg-head">
+          <div data-fade><Tag label="LEGAL" /></div>
+          <h1 id="lg-title" class="heading-64 text-grey-90 padding-top-24" data-split>{title}</h1>
+          <p class="lg-updated text-12 text-grey-50" data-fade="1">LAST UPDATED <time datetime={LEGAL.updatedIso}>{LEGAL.updated.toUpperCase()}</time></p>
+          <p class="lg-intro para-18 text-grey-70" data-fade="1">{intro}</p>
+        </header>
+
+        <div class="lg-body">
+          <nav class="lg-rail" aria-label="Contents">
+            <p class="text-11 text-grey-50">CONTENTS</p>
+            <ol role="list">
+              {sections.map((s, i) => (
+                <li><a class="text-12" href={`#${s.id}`}><span>[{String(i + 1).padStart(2, "0")}]</span> {s.title.toUpperCase()}</a></li>
+              ))}
+            </ol>
+          </nav>
+          <div class="lg-article">
+            <slot />
+          </div>
+        </div>
+      </div>
+      <div class="white-fade is-bottom" aria-hidden="true"></div>
+    </article>
+  </main>
+  <Footer home={false} />
+</Layout>
+
+<style>
+  @layer components {
+    .lg-page {
+      position: relative;
+      padding-top: clamp(8.5rem, 14vw, 11rem);
+      padding-bottom: clamp(5rem, 9vw, 8rem);
+    }
+    .lg-head {
+      max-width: 52rem;
+    }
+    .lg-updated {
+      margin: 1.25rem 0 0;
+    }
+    .lg-intro {
+      max-width: 40rem;
+      margin: 1.5rem 0 0;
+    }
+    .lg-body {
+      display: grid;
+      grid-template-columns: minmax(0, 17rem) minmax(0, 46rem);
+      justify-content: space-between;
+      gap: 3rem;
+      margin-top: clamp(3rem, 6vw, 5rem);
+      padding-top: 2rem;
+      border-top: 1px solid var(--color-border);
+    }
+    .lg-rail {
+      position: sticky;
+      top: 7rem;
+      align-self: start;
+    }
+    .lg-rail ol {
+      display: grid;
+      gap: 0.75rem;
+      margin: 1rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    .lg-rail a {
+      color: var(--color-grey-60);
+      text-decoration: none;
+      transition: color 0.3s var(--ease-esse);
+    }
+    .lg-rail a span {
+      color: var(--color-grey-40);
+    }
+    .lg-rail a:hover {
+      color: var(--color-grey-90);
+    }
+
+    /* Article typography (sections come from the page's slot) */
+    .lg-article :global(section) {
+      scroll-margin-top: 7rem;
+    }
+    .lg-article :global(section + section) {
+      margin-top: 3rem;
+      padding-top: 3rem;
+      border-top: 1px solid var(--color-border);
+    }
+    .lg-article :global(h2) {
+      margin: 0 0 1.25rem;
+      font: 500 clamp(1.5rem, 2.2vw, 1.875rem) / 1.15 var(--font-secondary);
+      letter-spacing: -0.03em;
+      color: var(--color-grey-90);
+    }
+    .lg-article :global(h3) {
+      margin: 1.75rem 0 0.75rem;
+      font: 600 1.0625rem / 1.3 var(--font-secondary);
+      color: var(--color-grey-90);
+    }
+    .lg-article :global(p),
+    .lg-article :global(li) {
+      font: 400 1rem / 1.6 var(--font-secondary);
+      color: var(--color-grey-70);
+    }
+    .lg-article :global(p) {
+      margin: 0 0 1rem;
+    }
+    .lg-article :global(ul) {
+      display: grid;
+      gap: 0.625rem;
+      margin: 0 0 1rem;
+      padding: 0;
+      list-style: none;
+    }
+    .lg-article :global(li) {
+      position: relative;
+      padding-left: 1.25rem;
+    }
+    .lg-article :global(li)::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.65em;
+      width: 4px;
+      height: 4px;
+      background: var(--color-accent);
+    }
+    .lg-article :global(strong) {
+      font-weight: 600;
+      color: var(--color-grey-90);
+    }
+    .lg-article :global(a) {
+      color: var(--color-secondary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (width < 62rem) {
+      .lg-body {
+        grid-template-columns: 1fr;
+      }
+      .lg-rail {
+        position: static;
+      }
+    }
+  }
+</style>

@@ -3,22 +3,58 @@ import Tag from "../ui/Tag.astro";
 import IconOpen from "../../assets/svg/icon-faq-open.svg";
 import IconClosed from "../../assets/svg/icon-faq-closed.svg";
 
-// Accordion behaviour + a11y attributes are added by scripts/modules/faq-accordion.js
-const faqs = Array.from({ length: 4 }, () => ({
-  question: "What services do you offer?",
-  answer:
-    "We specialize in Webflow development, website design, custom interactions, CMS implementation, and ongoing website support. Whether you need a brand-new website or improvements to an existing one",
-}));
+// Accordion behaviour + a11y attributes are added by scripts/modules/faq-accordion.js.
+// The same questions go to search engines as FAQ structured data (below).
+const faqs = [
+  {
+    question: "What does Uniflow do?",
+    answer: "We’re a web design and development studio. We design and build custom websites, online stores and web apps, and support them after launch, in Webflow, Framer, Astro and Shopify.",
+  },
+  {
+    question: "How much does a website cost?",
+    answer: "Every project is quoted individually. After a short discovery call we send you a clear quote with the scope and timeline, so you know exactly what you’re paying for before any work begins.",
+  },
+  {
+    question: "How long does a project take?",
+    answer: "Most marketing websites take 3–4 weeks from approved design to launch. Larger sites and online stores take longer, and you’ll get a timeline with your quote.",
+  },
+  {
+    question: "Which platform will you build on?",
+    answer: "We choose with you. Webflow and Framer suit marketing sites your team edits often, Astro suits sites that need custom 3D or extra speed, and Shopify suits most online stores.",
+  },
+  {
+    question: "Can our team update the website ourselves?",
+    answer: "Yes. We set up a content management system for the pages you change often and show your team how to use it.",
+  },
+  {
+    question: "Do we own the website?",
+    answer: "Yes. Once the final invoice is paid, you own the full rights to the design, content and code, and every account is in your name.",
+  },
+  {
+    question: "What happens after launch?",
+    answer: "Every launch includes 30 days of free support for fixes, small changes and questions. After that, many clients keep us on a monthly retainer for updates, new pages and improvements.",
+  },
+  {
+    question: "Do you work with clients outside India?",
+    answer: "Yes. We’re based in Mumbai and work with clients worldwide, with calls scheduled in your time zone.",
+  },
+];
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
+};
 ---
 
 <section class="faq-section section bg-background">
+  <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
   <div class="container">
     <div class="flex items-start justify-center padding-y-111">
       <div class="flex w-full max-w-[50.125rem] flex-col items-center justify-start">
-        <div data-fade><Tag label="OUR SERVICES" /></div>
+        <div data-fade><Tag label="FAQ" /></div>
         <h2 class="heading-48 padding-top-12 text-center" data-split>Frequently Asked Questions</h2>
         <p data-fade="1" class="faq-intro para-14 margin-top-32 text-center text-grey-70">
-          Got questions? We’ve got answers. Here’s everything you need to know about working with us.
+          What clients usually ask before we start.
         </p>
 
         <div class="faq-wrapper margin-top-64 self-stretch rounded-xl" data-ink="#000000">

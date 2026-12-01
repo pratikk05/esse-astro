@@ -71,9 +71,12 @@ const topics = [...CATEGORIES.filter((c) => used.has(c)), ...[...used].filter((c
           const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-filter]")];
           const items = [...root.querySelectorAll<HTMLElement>("li[data-cat]")];
           const empty = root.querySelector<HTMLElement>("[data-empty]")!;
-          const apply = (f: string, push: boolean) => {
-            if (!buttons.some((b) => b.dataset.filter === f)) f = "all";
-            buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === f)));
+          // Filtering animates: the visible cards fade out quickly, then the matching ones rise in one after
+          // another. A new click cancels the previous run (the token), so fast clicks never stack up.
+          const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+          const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)", EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
+          let current = "all", token = 0;
+          const show = (f: string) => {
             let shown = 0;
             items.forEach((el) => {
               const on = f === "all" || el.dataset.cat === f;
@@ -81,15 +84,44 @@ const topics = [...CATEGORIES.filter((c) => used.has(c)), ...[...used].filter((c
               if (on) shown++;
             });
             empty.hidden = shown > 0;
+            return items.filter((el) => !el.hidden);
+          };
+          const apply = async (f: string, push: boolean) => {
+            if (!buttons.some((b) => b.dataset.filter === f)) f = "all";
+            buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === f)));
             if (push) {
               const url = new URL(location.href);
               if (f === "all") url.searchParams.delete("topic");
               else url.searchParams.set("topic", f);
               history.replaceState(null, "", url);
             }
+            if (!push || reduce.matches) {
+              current = f;
+              show(f);
+              return;
+            }
+            if (f === current) return;
+            current = f;
+            const run = ++token;
+            items.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+            // out: whatever is on screen fades and drops a touch
+            const visible = items.filter((el) => !el.hidden);
+            await Promise.all(visible.map((el) =>
+              el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(8px)" }], { duration: 200, easing: EASE_IN, fill: "forwards" }).finished.catch(() => {}),
+            ));
+            if (run !== token) return;
+            // in: the matching cards rise into place, staggered
+            const next = show(f);
+            visible.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+            next.forEach((el, i) =>
+              el.animate(
+                [{ opacity: 0, transform: "translateY(28px) scale(0.985)" }, { opacity: 1, transform: "none" }],
+                { duration: 750, delay: i * 80, easing: EASE_OUT, fill: "backwards" },
+              ),
+            );
           };
           buttons.forEach((b) => b.addEventListener("click", () => apply(b.dataset.filter!, true)));
-          apply(new URL(location.href).searchParams.get("topic") ?? "all", false);
+          apply(new URL(location.href).searchParams.get("topic") ?? "all", false); // initial state: no animation
         });
       </script>
     </section>

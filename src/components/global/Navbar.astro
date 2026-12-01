@@ -6,9 +6,6 @@
  */
 import LogoLight from "../../assets/svg/menu/logo-light.svg";
 import LogoDark from "../../assets/svg/menu/logo-dark.svg";
-import IconHamburger from "../../assets/svg/menu/icon-hamburger.svg";
-import MenuCloseDesktop from "../../assets/svg/menu/menu-close-desktop.svg";
-import MenuCloseMobile from "../../assets/svg/menu/menu-close-mobile.svg";
 import DividerDesktop from "../../assets/svg/menu/divider-desktop.svg";
 import DividerMobile from "../../assets/svg/menu/divider-mobile.svg";
 import IconInstagram from "../../assets/svg/menu/icon-instagram.svg";
@@ -35,8 +32,8 @@ const primaryLinks = [
   { label: "CONTACT", href: contact },
 ];
 const legalLinks = [
-  { label: "TERMS & CONDITIONS", href: "#" },
-  { label: "PRIVACY POLICY", href: "#" },
+  { label: "TERMS & CONDITIONS", href: "/terms" },
+  { label: "PRIVACY POLICY", href: "/privacy" },
 ];
 // Placeholder hrefs — replace with the real profiles.
 const socials = { instagram: "#", x: "#", linkedin: "#" };
@@ -56,7 +53,7 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
       <div class="nav-info hidden items-start justify-between lg:flex" data-nav-info>
         <div class="flex items-start gap-figma-12">
           <span class="nav-square" aria-hidden="true"></span>
-          <p class="nav-text text-12 font-semibold leading-base tracking-sm">SEAMLESS DIGITAL EXPERIENCES.<br />BUILT WITH CLARITY.</p>
+          <p class="nav-text text-12 font-semibold leading-base tracking-sm">WEB DESIGN &amp; DEVELOPMENT STUDIO.<br />CUSTOM WEBSITES, BUILT TO PERFORM.</p>
         </div>
         <div class="nav-time flex flex-col items-end justify-center gap-figma-8">
           <div class="flex w-full items-center gap-figma-9">
@@ -83,11 +80,12 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
           data-menu-toggle
         >
           <span class="menu-toggle-closed absolute inset-0 flex items-center justify-center" data-menu-icon-closed>
-            <IconHamburger aria-hidden="true" />
+            <!-- three separate lines (not one SVG path) so each can animate on hover -->
+            <span class="menu-burger" aria-hidden="true"><i></i><i></i><i></i></span>
           </span>
           <span class="menu-toggle-open absolute inset-0" data-menu-icon-open>
-            <MenuCloseDesktop class="hidden lg:block" aria-hidden="true" />
-            <MenuCloseMobile class="block lg:hidden" aria-hidden="true" />
+            <!-- black box + an X made of two bars (not one SVG path) so each stroke can redraw on hover -->
+            <span class="menu-x" aria-hidden="true"><i></i><i></i></span>
           </span>
         </button>
 
@@ -255,7 +253,7 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
     }
 
     /* START A PROJECT (default: white / black text; open: black / white text). 2px radius in both states,
-       same as the menu toggle (closed box here, open X box in menu-close-*.svg).
+       same as the menu toggle (closed box and open X box, both drawn in CSS below).
        Light grey border keeps the white buttons visible over white sections. */
     .nav-cta-button {
       text-box: trim-both cap alphabetic;
@@ -267,6 +265,127 @@ const chars = (label: string) => [...label].map((c) => (c === " " ? " " : c));
       background-color: var(--color-white);
       color: var(--color-black);
       text-decoration: none;
+      overflow: hidden;
+      isolation: isolate;
+      transition: color 0.5s var(--ease-esse), border-color 0.5s var(--ease-esse), background-color 0.5s var(--ease-esse);
+    }
+    /* Menu open: the button turns black (Figma open state) */
+    :global(html.is-menu-open) .nav-cta-button {
+      border-color: var(--color-black);
+      background-color: var(--color-black);
+      color: var(--color-white);
+    }
+    /* Hover: the same fill sweep as the site's other buttons (.project-cta) — black over the white button
+       (text turns white); while the menu is open the black button gets a brand-blue sweep instead (it sits on
+       the white menu card, so a white fill would vanish into it). */
+    .nav-cta-button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--color-black);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.7s var(--ease-esse);
+    }
+    :global(html.is-menu-open) .nav-cta-button::before {
+      background: var(--color-secondary);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .nav-cta-button:hover {
+        border-color: var(--color-black);
+        color: var(--color-white);
+      }
+      :global(html.is-menu-open) .nav-cta-button:hover {
+        border-color: var(--color-secondary);
+        color: var(--color-white);
+      }
+      .nav-cta-button:hover::before {
+        transform: scaleX(1);
+      }
+    }
+    .nav-cta-button:focus-visible {
+      border-color: var(--color-black);
+      color: var(--color-white);
+    }
+    :global(html.is-menu-open) .nav-cta-button:focus-visible {
+      border-color: var(--color-secondary);
+    }
+    .nav-cta-button:focus-visible::before {
+      transform: scaleX(1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .nav-cta-button,
+      .nav-cta-button::before {
+        transition: none;
+      }
+    }
+
+    /* Menu icon: three 12px lines (the original 12 × 6.3 icon). Hover eases them to staggered lengths,
+       right-aligned, and opens the spacing a touch; leaving glides them back.
+       Close (X): a 32 × 28 black box with two 1px bars. Hover matches START A PROJECT beside it: a brand-blue
+       fill sweeps across the box while the X turns a quarter — it stays a full X the whole time.
+       Hover effects are mouse / trackpad only. */
+    .menu-burger {
+      display: grid;
+      gap: 2.2px;
+      width: 12px;
+    }
+    .menu-burger i {
+      display: block;
+      height: 1px;
+      background: var(--color-black);
+      transform-origin: right center;
+      transition: transform 0.55s var(--ease-esse);
+    }
+    .menu-x {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 2px;
+      background: var(--color-black);
+      isolation: isolate;
+    }
+    .menu-x::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--color-secondary);
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 0.7s var(--ease-esse);
+    }
+    .menu-x i {
+      --r: 45deg;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 12.4px;
+      height: 1px;
+      margin: -0.5px 0 0 -6.2px;
+      background: var(--color-white);
+      transform: rotate(var(--r));
+      transition: transform 0.7s var(--ease-esse);
+    }
+    .menu-x i:nth-child(2) {
+      --r: -45deg;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .menu-toggle:hover .menu-burger i:nth-child(1) { transform: translateY(-0.6px) scaleX(0.55); }
+      .menu-toggle:hover .menu-burger i:nth-child(2) { transform: scaleX(1); transition-delay: 0.04s; }
+      .menu-toggle:hover .menu-burger i:nth-child(3) { transform: translateY(0.6px) scaleX(0.8); transition-delay: 0.08s; }
+      .menu-toggle[aria-expanded="true"]:hover .menu-x::before {
+        transform: scaleX(1);
+      }
+      .menu-toggle[aria-expanded="true"]:hover .menu-x i {
+        transform: rotate(calc(var(--r) + 90deg));
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .menu-burger i { transition: none; }
+      .menu-x::before,
+      .menu-x i { transition: none; }
     }
 
     /* Menu toggle: white hamburger box → black X box (both 32×28) */

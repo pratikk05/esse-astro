@@ -14,6 +14,7 @@ import JournalThumb from "../journal/JournalThumb.astro";
 import { getPosts, postUrl, JOURNAL_PAGES } from "../../data/journal";
 
 const posts = (await getPosts()).slice(0, 3); // latest three
+import PixelArrow from "../ui/PixelArrow.astro";
 ---
 
 <section id="journal" class="blog-section section section-pixel" aria-labelledby="blog-title">
@@ -23,16 +24,16 @@ const posts = (await getPosts()).slice(0, 3); // latest three
       <header class="blog-header">
         <div>
           <div data-fade><Tag label="BLOG" /></div>
-          <h2 id="blog-title" class="heading-48 padding-top-12" data-split>Notes on Design &amp; Build</h2>
+          <h2 id="blog-title" class="heading-48 padding-top-12" data-split>Notes on Web Design &amp; Development</h2>
         </div>
         <div class="blog-aside" data-fade="1">
           <p class="blog-intro text-12 leading-base tracking-sm font-semibold text-grey-60">
-            THINKING FROM THE STUDIO ON DESIGN SYSTEMS, PERFORMANCE AND 3D FOR THE WEB
+            PRACTICAL GUIDES ON DESIGN, DEVELOPMENT, ECOMMERCE AND SEO FROM THE TEAM THAT BUILDS THE SITES
           </p>
           {JOURNAL_PAGES && (
             <a class="project-cta blog-all" href="/blog" data-theme="light">
               <span class="project-cta-icon" aria-hidden="true">
-                <svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2" /></svg>
+                <PixelArrow />
               </span>
               <span class="project-cta-label text-11 font-bold">ALL POSTS</span>
             </a>

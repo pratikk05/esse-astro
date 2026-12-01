@@ -54,10 +54,8 @@ function initMenu(root) {
       .to(iconClosed, { opacity: 0, rotate: 90, scale: 0.6, duration: 0.35, ease: "power2.in" }, 0)
       .fromTo(iconOpen, { opacity: 0, rotate: -90, scale: 0.6 }, { opacity: 1, rotate: 0, scale: 1, duration: 0.6 }, 0.25);
 
-    if (desktop && cta) {
-      // START A PROJECT: white → black (Figma open state)
-      tl.to(cta, { backgroundColor: "#000", borderColor: "#000", color: "#fff", duration: 0.5, ease: "power2.out" }, 0.1);
-    }
+    // START A PROJECT's white → black open state is CSS (Navbar.astro, html.is-menu-open): inline colours
+    // from a tween would outlive the menu and override the button's hover.
     if (!desktop) {
       // Logo: light → dark over the white panel
       tl.to(logoLight, { opacity: 0, duration: 0.3, ease: "power1.out" }, 0.35).fromTo(logoDark, { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power1.out" }, 0.35);

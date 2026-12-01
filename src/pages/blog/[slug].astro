@@ -214,9 +214,18 @@ const structured = [
   }
   .ps-faq-q {
     font-weight: 600;
-    transition: color 0.3s var(--ease-esse);
+    transition: color 0.3s var(--ease-esse), transform 0.45s var(--ease-esse);
   }
-  .ps-faq-item summary:hover .ps-faq-q,
+  /* hover (mouse / trackpad only — taps on phones would leave it stuck): the row draws in a little from
+     both sides (question → right, icon → left); the open question stays blue */
+  @media (hover: hover) and (pointer: fine) {
+    .ps-faq-item summary:hover .ps-faq-q {
+      transform: translateX(0.75rem);
+    }
+    .ps-faq-item summary:hover .ps-faq-icon {
+      transform: translateX(-0.75rem);
+    }
+  }
   .ps-faq-item[open] .ps-faq-q {
     color: var(--color-secondary);
   }
@@ -229,6 +238,7 @@ const structured = [
     flex: none;
     width: 12px;
     height: 12px;
+    transition: transform 0.45s var(--ease-esse);
   }
   .ps-faq-icon::before,
   .ps-faq-icon::after {
@@ -263,6 +273,8 @@ const structured = [
   }
   @media (prefers-reduced-motion: reduce) {
     .ps-faq-item::details-content,
+    .ps-faq-q,
+    .ps-faq-icon,
     .ps-faq-icon::before,
     .ps-faq-icon::after {
       transition: none;
@@ -422,14 +434,46 @@ const structured = [
       padding: 1.5rem 0 1.5rem 1.75rem;
       border-left: 1px solid var(--color-grey-90);
     }
+    /* Quote rule: the blue pixel glides down the line and back on a slow loop, with a soft light
+       travelling with it (::after). Only top/opacity animate, on tiny pseudo-elements, so it costs nothing. */
     .ps-rich :global(blockquote)::before {
       content: "";
       position: absolute;
+      z-index: 1;
       left: -4px;
       top: 1.5rem;
       width: 7px;
       height: 7px;
       background: var(--color-secondary);
+      box-shadow: 0 0 10px 1px rgb(41 41 253 / 0.45);
+      animation: ps-quote-run 5.5s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+    }
+    .ps-rich :global(blockquote)::after {
+      content: "";
+      position: absolute;
+      left: -1px;
+      top: calc(1.5rem - 2.25rem + 3.5px);
+      width: 1px;
+      height: 4.5rem;
+      background: linear-gradient(transparent, var(--color-secondary) 50%, transparent);
+      animation: ps-quote-glow 5.5s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate;
+    }
+    @keyframes ps-quote-run {
+      to { top: calc(100% - 1.5rem - 7px); }
+    }
+    @keyframes ps-quote-glow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+      to { top: calc(100% - 1.5rem - 3.5px - 2.25rem); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ps-rich :global(blockquote)::before,
+      .ps-rich :global(blockquote)::after {
+        animation: none;
+      }
+      .ps-rich :global(blockquote)::after {
+        display: none;
+      }
     }
     .ps-rich :global(blockquote),
     .ps-rich :global(blockquote p) {

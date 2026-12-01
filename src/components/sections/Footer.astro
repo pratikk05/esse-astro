@@ -22,13 +22,13 @@ const base = home ? "" : "/";
 const navLinks = [
   { label: "HOME", href: home ? "#top" : "/" },
   { label: "ABOUT", href: `${base}#about` },
-  { label: "OUR PROJECT", href: `${base}#work` },
+  { label: "WORK", href: `${base}#work` },
   ...(JOURNAL_PAGES ? [{ label: "BLOG", href: "/blog" }] : []), // blog pages (src/data/journal.ts)
   { label: "CONTACT", href: "/contact" },
 ];
 const legalLinks = [
-  { label: "TERMS & CONDITIONS", href: "#" },
-  { label: "PRIVACY POLICY", href: "#" },
+  { label: "TERMS & CONDITIONS", href: "/terms" },
+  { label: "PRIVACY POLICY", href: "/privacy" },
 ];
 const socials = [
   { label: "Instagram", href: "#", Icon: IconInstagram, framed: true },
@@ -54,11 +54,11 @@ const socials = [
             <input id="footer-email" class="footer-input para-14" type="email" name="email" placeholder="Your email" autocomplete="email" required />
             <button class="footer-submit text-11 font-bold" type="submit">SUBSCRIBE</button>
           </div>
-          <p class="footer-news-status text-11" role="status" aria-live="polite" data-footer-status>DESIGN, PERFORMANCE &amp; 3D — NO SPAM.</p>
+          <p class="footer-news-status text-11" role="status" aria-live="polite" data-footer-status>ONE USEFUL EMAIL WHEN WE PUBLISH. UNSUBSCRIBE ANYTIME.</p>
         </form>
         <div class="footer-copy text-12">
           <p class="text-grey-30">©COPYRIGHT 2026 UNIFLOW</p>
-          <p class="text-grey-50">ALL RIGHT RESERVED</p>
+          <p class="text-grey-50">ALL RIGHTS RESERVED</p>
         </div>
       </div>
 

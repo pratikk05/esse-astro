@@ -14,7 +14,7 @@ import Tag from "../ui/Tag.astro";
   <Tag label="COOKIES" class="cookie-tag" />
   <p class="cookie-copy para-14">
     We use essential cookies to remember your preferences and keep the site running smoothly. Optional
-    analytics only run if you accept.
+    analytics only run if you accept. <a class="cookie-link" href="/privacy#cookies">Privacy policy</a>
   </p>
   <div class="cookie-actions">
     <button type="button" class="cookie-btn is-primary text-12 font-semibold uppercase" data-cookie-choice="all">Accept all</button>
@@ -58,6 +58,12 @@ import Tag from "../ui/Tag.astro";
     .cookie-copy {
       margin: 0;
       color: var(--color-grey-70);
+    }
+    .cookie-link {
+      color: var(--color-grey-90);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
     }
     .cookie-actions {
       display: flex;

@@ -14,6 +14,7 @@ const featured = {
   href: "#work",
 };
 const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`);
+import PixelArrow from "./PixelArrow.astro";
 ---
 
 <div class="hf-wrap container" data-reveal="fade" style="--reveal-order: 4">
@@ -33,7 +34,7 @@ const shots = [1, 2, 3, 4].map((n) => `/images/works/${featured.key}/${n}.webp`)
       <span class="hf-name text-11 font-bold">{featured.name.toUpperCase()}</span>
     </span>
     <span class="hf-icon" aria-hidden="true">
-      <svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2" /></svg>
+      <PixelArrow />
     </span>
   </a>
 </div>

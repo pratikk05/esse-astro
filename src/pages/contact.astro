@@ -28,6 +28,7 @@ const services = [
   ["Web Development", "eCommerce", "Web & Mobile Applications"],
 ];
 const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+import PixelArrow from "../components/ui/PixelArrow.astro";
 ---
 
 <Layout title="Contact — Uniflow">
@@ -42,7 +43,8 @@ const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
         <div class="contact-grid">
           <div class="contact-intro" data-reveal style="--reveal-order: 1">
             <Tag label="LET’S WORK TOGETHER" tone="light" />
-            <h1 class="contact-title heading-48">Have Something <br />in Mind?</h1>
+            <h1 class="contact-title heading-48">Tell Us About <br />Your Project</h1>
+            <p class="contact-lead para-16">Share a few details and we’ll reply within a day with next steps.</p>
             <dl class="contact-details">
               <dt class="text-12">INQUIRIES</dt>
               <dd class="para-16 font-normal"><a href="mailto:hello@uniflow.example"><RollText text="hello@uniflow.example" /></a></dd>
@@ -73,8 +75,8 @@ const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
               <p class="field-error text-12" id="contact-email-error" data-error hidden></p>
             </div>
             <div class="field" data-field>
-              <label class="field-label text-12" for="contact-contact">CONTACT <span aria-hidden="true">*</span></label>
-              <input class="field-control para-14" id="contact-contact" name="contact" type="text" placeholder="Your name" required aria-describedby="contact-contact-error" />
+              <label class="field-label text-12" for="contact-contact">COMPANY OR WEBSITE <span aria-hidden="true">*</span></label>
+              <input class="field-control para-14" id="contact-contact" name="contact" type="text" placeholder="Company name or website" required aria-describedby="contact-contact-error" />
               <p class="field-error text-12" id="contact-contact-error" data-error hidden></p>
             </div>
             <div class="field" data-field>
@@ -112,12 +114,13 @@ const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
             <div class="contact-actions is-wide">
               <button class="project-cta contact-submit" type="submit" data-theme="dark">
                 <span class="project-cta-icon" aria-hidden="true">
-                  <svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2"></path></svg>
+                  <PixelArrow />
                 </span>
                 <span class="project-cta-label text-11 font-bold">SEND MESSAGE</span>
               </button>
               <p class="contact-required text-10">* REQUIRED FIELDS</p>
             </div>
+            <p class="contact-consent para-14 is-wide">By sending this form, you agree to us using your details to reply, as described in our <a href="/privacy">Privacy Policy</a>.</p>
             <p class="contact-status para-14 is-wide" role="status" aria-live="polite" data-status></p>
           </form>
         </div>
@@ -207,6 +210,11 @@ const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     }
     .contact-title {
       margin-top: 1rem;
+    }
+    .contact-lead {
+      max-width: 22rem;
+      margin: 1.25rem 0 0;
+      color: var(--color-grey-20);
     }
     .contact-details {
       margin: 2.5rem 0 0;
@@ -428,6 +436,19 @@ const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     .contact-required {
       margin: 0;
       color: var(--color-grey-40);
+    }
+    .contact-consent {
+      margin: -0.75rem 0 0;
+      max-width: 34rem;
+      color: var(--color-grey-40);
+    }
+    .contact-consent a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .contact-consent a:hover {
+      color: var(--color-white);
     }
     .contact-status {
       min-height: 1.4em;
