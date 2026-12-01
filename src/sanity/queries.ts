@@ -26,6 +26,10 @@ export const POSTS_QUERY = defineQuery(`
     readTime,
     theme,
     coverImage,
-    body
+    body,
+    seoTitle,
+    metaDescription,
+    tags,
+    faqs[]{question, answer}
   }
 `);

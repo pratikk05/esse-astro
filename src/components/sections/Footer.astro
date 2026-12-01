@@ -23,7 +23,7 @@ const navLinks = [
   { label: "HOME", href: home ? "#top" : "/" },
   { label: "ABOUT", href: `${base}#about` },
   { label: "OUR PROJECT", href: `${base}#work` },
-  ...(JOURNAL_PAGES ? [{ label: "JOURNAL", href: "/blog" }] : []), // blog pages (src/data/journal.ts)
+  ...(JOURNAL_PAGES ? [{ label: "BLOG", href: "/blog" }] : []), // blog pages (src/data/journal.ts)
   { label: "CONTACT", href: "/contact" },
 ];
 const legalLinks = [
@@ -48,7 +48,7 @@ const socials = [
       <!-- Left: journal subscription + copyright -->
       <div class="footer-left">
         <form class="footer-news" data-footer-form novalidate>
-          <p class="footer-news-title text-12 text-grey-20">GET NEW JOURNAL NOTES IN YOUR INBOX</p>
+          <p class="footer-news-title text-12 text-grey-20">GET NEW BLOG POSTS IN YOUR INBOX</p>
           <div class="footer-fields">
             <label class="sr-only" for="footer-email">Email address</label>
             <input id="footer-email" class="footer-input para-14" type="email" name="email" placeholder="Your email" autocomplete="email" required />

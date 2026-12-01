@@ -5,7 +5,7 @@
 //  • Last 1.1 viewports: the stage dissolves through a pixel mask, revealing <Stats /> underneath
 // Reduced motion / no WebGL: no smoothing, and the stage simply fades out instead of dissolving.
 import gsap from "gsap";
-import { frameGate } from "../lib/particles.js";
+import { afterIntro, frameGate } from "../lib/particles.js";
 
 const STORY_END = 0.73; // story progress reached when the dissolve starts
 const DISSOLVE_VH = 1.1; // viewports of scroll the dissolve takes
@@ -113,7 +113,7 @@ function initAboutScene(sceneEl) {
   const sculptureIO = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     sculptureIO.disconnect();
-    import("./about-sculpture.js")
+    afterIntro(() => import("./about-sculpture.js")
       .then(({ createSculpture }) => {
         gl = createSculpture(canvas, token);
         dissolve = !reduced;
@@ -123,7 +123,7 @@ function initAboutScene(sceneEl) {
       .catch((error) => {
         canvas.hidden = true;
         console.error(error);
-      });
+      }));
   }, { rootMargin: "75% 0px" }); // not during the initial load at the top; still ready before it's reached
   sculptureIO.observe(sceneEl);
 

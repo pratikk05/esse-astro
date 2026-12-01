@@ -20,6 +20,16 @@ export function watchVisibility(el, onChange, rootMargin = "100px") {
   new IntersectionObserver(([entry]) => onChange(entry.isIntersecting), { rootMargin }).observe(el);
 }
 
+/** Run `fn` once the preloader / page-open reveal is over (immediately if there is none), so heavy work
+ *  such as importing Three.js or compiling shaders never lands on a frame of the intro animation. */
+export function afterIntro(fn) {
+  const html = document.documentElement;
+  const busy = () => html.classList.contains("is-loading") || html.classList.contains("is-revealing");
+  if (!busy()) return void fn();
+  const mo = new MutationObserver(() => { if (!busy()) { mo.disconnect(); fn(); } });
+  mo.observe(html, { attributes: true, attributeFilter: ["class"] });
+}
+
 /** Touch devices (phones, tablets): heavy WebGL runs leaner there (lower resolution, 30 fps). */
 export const coarsePointer = matchMedia("(pointer: coarse)");
 

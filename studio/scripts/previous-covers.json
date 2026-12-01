@@ -1,0 +1,42 @@
+{
+  "ys-homes": {
+    "_type": "image",
+    "alt": "YS Homes website on a MacBook and an iPhone",
+    "asset": {
+      "_ref": "image-b16982410e6022b0bacc685727492cc4db332b2f-1220x1228-webp",
+      "_type": "reference"
+    }
+  },
+  "izart-studio": {
+    "_type": "image",
+    "alt": "Izart Studio website on a desktop monitor and an iPhone",
+    "asset": {
+      "_ref": "image-9101f170c3881cf1eb39eec82424e283b1911f63-1220x1228-webp",
+      "_type": "reference"
+    }
+  },
+  "lumikai": {
+    "_type": "image",
+    "alt": "Lumikai website on an iPhone",
+    "asset": {
+      "_ref": "image-3e9873b113d44e163208d140b6d66b4d9a6458e3-926x932-webp",
+      "_type": "reference"
+    }
+  },
+  "nocturn-studio": {
+    "_type": "image",
+    "alt": "Nocturn Studio full page and two iPhones",
+    "asset": {
+      "_ref": "image-bf700e806b17d6f7340f0ed7d530a70e2f15812c-1220x1228-webp",
+      "_type": "reference"
+    }
+  },
+  "pineapple-retreat": {
+    "_type": "image",
+    "alt": "Pineapple Retreat 2024 website on three iPhones",
+    "asset": {
+      "_ref": "image-28ff236e5b8ac2fafd2863340d90863c17ecdd4d-926x932-webp",
+      "_type": "reference"
+    }
+  }
+}

@@ -35,17 +35,43 @@ const { intro, sections } = splitSections(post.body);
 const id = (i: number) => `part-${i + 1}`;
 const SQUARES = 12;
 const components = { type: { image: PtImage } };
+const faqs = post.faqs ?? [];
+// SEO: Google title / description fall back to the post title / excerpt; structured data for the
+// article (and its FAQ, when it has one) so search can show rich results.
+const description = post.metaDescription || post.excerpt;
+const structured = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title,
+    description,
+    image: post.image,
+    datePublished: post.iso,
+    dateModified: post.iso,
+    articleSection: post.category,
+    ...(post.tags?.length ? { keywords: post.tags.join(", ") } : {}),
+    author: { "@type": "Organization", name: "Uniflow" },
+    publisher: { "@type": "Organization", name: "Uniflow" },
+  },
+  ...(faqs.length
+    ? [{
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })),
+      }]
+    : []),
+];
 ---
 
-<Layout title={`${post.title} — Uniflow Journal`}>
+<Layout title={post.seoTitle ? `${post.seoTitle} | Uniflow` : `${post.title} | Uniflow Blog`} description={description} image={post.image} type="article">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(structured)} />
   <Navbar home={false} theme="light" />
   <main>
     <article class="ps section section-pixel" aria-labelledby="ps-title" data-post>
       <div class="white-fade" aria-hidden="true"></div>
       <div class="container relative">
-        <nav class="ps-top text-12 font-semibold" aria-label="Journal">
-          <a class="ps-back" href="/blog"><span aria-hidden="true">←</span> <RollText text="ALL NOTES" /></a>
-          <span class="text-grey-50">[{number(index)}] / {number(total - 1)}</span>
+        <nav class="ps-top text-12 font-semibold" aria-label="Blog">
+          <a class="ps-back" href="/blog"><span aria-hidden="true">←</span> <RollText text="ALL POSTS" /></a>
         </nav>
 
         <header class="ps-head">
@@ -70,6 +96,7 @@ const components = { type: { image: PtImage } };
                 {sections.map((s, i) => (
                   <li><a class="text-12" href={`#${id(i)}`} data-toc={id(i)}><span>[{number(i)}]</span> {s.heading.toUpperCase()}</a></li>
                 ))}
+                {faqs.length > 0 && <li><a class="text-12" href="#faq" data-toc="faq"><span>[FAQ]</span> QUESTIONS</a></li>}
               </ol>
               <div class="ps-progress" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress>
                 {Array.from({ length: SQUARES }, () => <i></i>)}
@@ -87,12 +114,28 @@ const components = { type: { image: PtImage } };
                 <div class="ps-rich"><PortableText value={s.blocks} components={components} /></div>
               </section>
             ))}
-            <p class="ps-end text-12 text-grey-50"><i aria-hidden="true"></i>END OF NOTE</p>
+            {faqs.length > 0 && (
+              <section class="ps-part" id="faq" aria-labelledby="faq-h">
+                <h2 id="faq-h" class="ps-h2"><span class="text-12 text-secondary">[FAQ]</span>Questions people ask</h2>
+                <div class="ps-faq">
+                  {faqs.map((f, i) => (
+                    <details class="ps-faq-item" name="post-faq" open={i === 0}>
+                      <summary>
+                        <span class="ps-faq-q para-16 text-grey-90">{f.question}</span>
+                        <i class="ps-faq-icon" aria-hidden="true"></i>
+                      </summary>
+                      <p class="ps-faq-a para-16 text-grey-70">{f.answer}</p>
+                    </details>
+                  ))}
+                </div>
+              </section>
+            )}
+            <p class="ps-end text-12 text-grey-50"><i aria-hidden="true"></i>END OF POST</p>
           </div>
         </div>
 
-        <a class="ps-next" href={postUrl(next)}>
-          <p class="text-12 font-semibold text-grey-50">NEXT NOTE <span class="text-grey-90">[{number(nextIndex)}]</span></p>
+        {total > 1 && <a class="ps-next" href={postUrl(next)}>
+          <p class="text-12 font-semibold text-grey-50">NEXT POST</p>
           <div class="ps-next-row">
             <JournalThumb post={next} index={nextIndex} class="ps-next-thumb" />
             <div class="ps-next-body">
@@ -101,7 +144,7 @@ const components = { type: { image: PtImage } };
               <span class="ps-cta text-12 font-semibold"><RollText text="READ NEXT" /> <span aria-hidden="true">→</span></span>
             </div>
           </div>
-        </a>
+        </a>}
       </div>
       <div class="white-fade is-bottom" aria-hidden="true"></div>
 
@@ -148,6 +191,83 @@ const components = { type: { image: PtImage } };
 </Layout>
 
 <style>
+  /* FAQ accordion: native <details> (answers stay in the HTML for search + FAQ schema; one open at a time
+     via name=""), hairline rows, a plus that turns into a minus, height eased where the browser supports it */
+  .ps-faq {
+    interpolate-size: allow-keywords;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .ps-faq-item {
+    border-top: 1px solid var(--color-border);
+  }
+  .ps-faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.25rem 0;
+    list-style: none;
+    cursor: pointer;
+  }
+  .ps-faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .ps-faq-q {
+    font-weight: 600;
+    transition: color 0.3s var(--ease-esse);
+  }
+  .ps-faq-item summary:hover .ps-faq-q,
+  .ps-faq-item[open] .ps-faq-q {
+    color: var(--color-secondary);
+  }
+  .ps-faq-item summary:focus-visible {
+    outline: 2px solid var(--color-secondary);
+    outline-offset: 4px;
+  }
+  .ps-faq-icon {
+    position: relative;
+    flex: none;
+    width: 12px;
+    height: 12px;
+  }
+  .ps-faq-icon::before,
+  .ps-faq-icon::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 12px;
+    height: 1.5px;
+    margin-top: -0.75px;
+    background: var(--color-grey-90);
+    transition: transform 0.4s var(--ease-esse);
+  }
+  .ps-faq-icon::after {
+    transform: rotate(90deg);
+  }
+  .ps-faq-item[open] .ps-faq-icon::after {
+    transform: rotate(0deg);
+  }
+  .ps-faq-a {
+    max-width: 40rem;
+    margin: 0;
+    padding: 0 2.5rem 1.5rem 0;
+  }
+  .ps-faq-item::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition: block-size 0.45s var(--ease-esse), content-visibility 0.45s allow-discrete;
+  }
+  .ps-faq-item[open]::details-content {
+    block-size: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ps-faq-item::details-content,
+    .ps-faq-icon::before,
+    .ps-faq-icon::after {
+      transition: none;
+    }
+  }
   @layer components {
     .ps {
       padding: clamp(7.5rem, 12vw, 10rem) 0 clamp(5rem, 8vw, 7rem);

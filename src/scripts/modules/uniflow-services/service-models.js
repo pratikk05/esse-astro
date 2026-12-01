@@ -4,7 +4,7 @@
 // polished chrome under high-contrast studio light (+ a touch of brand teal), with the site's pixel motifs.
 // Every model tells what the service actually does, on a loop:
 //   website   — a browser window that builds itself block by block; a pixel cursor clicks its CTA
-//   design    — a Figma-style frame (blue design layer + selection) that a scan line turns into the built component
+//   design    — (Web Development) one responsive site building on a browser and a phone at once, HTML / CSS / JS logos floating
 //   immersive — a voxel planet with ripples running over it and an orbiting blue moon
 //   search    — a search bar typing a query while your result climbs from #3 to #1 (AI sparkle)
 //   support   — a performance dial whose ticks fill to 96 around a pixel lightning bolt (retainers)
@@ -24,7 +24,6 @@ const window01 = (p, a, b) => clamp01((p - a) / (b - a)); // 0 → 1 across [a, 
 
 // options.lite: touch devices — see-through glass instead of refraction, lighter multisampling.
 export function createServiceModels(THREE, renderer, order, { lite = false } = {}) {
-  renderer.localClippingEnabled = true; // the "design" frame is cut by its scan line
 
   // ---- high-contrast studio: a darker room with bright softboxes and strips, so chrome and black glass
   // get crisp highlights instead of reflecting flat grey ----
@@ -157,61 +156,104 @@ export function createServiceModels(THREE, renderer, order, { lite = false } = {
       };
     },
 
-    // Design → development: a UI card drawn as a Figma frame (wireframe + blue selection + handles);
-    // a scan line sweeps across and everything behind it becomes the built, solid component.
+    // Web development: ONE responsive site built on two screens — the browser shows its desktop layout,
+    // the phone in front its mobile layout, and every element lands on both at the same moment. HTML, CSS
+    // and JS logos float around the build. Then it clears and rebuilds.
     design() {
       const g = new THREE.Group();
-      const solidPlane = new THREE.Plane(), wirePlane = new THREE.Plane();
-      const local = { solid: new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0), wire: new THREE.Plane(new THREE.Vector3(1, 0, 0), 0) };
-      const clipped = (factory) => factory({ clippingPlanes: [solidPlane], clipShadows: true });
-      // design side: soft blue "Figma layer" shapes with blue outlines; build side: the real materials
-      const lineMat = new THREE.LineBasicMaterial({ color: BLUE, clippingPlanes: [wirePlane] });
-      const ghostMat = new THREE.MeshBasicMaterial({ color: 0xbcd0ff, transparent: true, opacity: 0.6, depthWrite: false, clippingPlanes: [wirePlane] });
-      const part = (geo, m, x, y, z) => {
-        const o = new THREE.Mesh(geo, clipped(m)); o.position.set(x, y, z); g.add(o);
-        const ghost = new THREE.Mesh(geo, ghostMat); ghost.position.copy(o.position); g.add(ghost);
-        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), lineMat); e.position.copy(o.position); g.add(e);
-        return o;
+      const put = (parent, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); parent.add(o); return o; };
+      // browser window (same family as the website / web app windows)
+      put(g, roundedSlab(2.4, 1.72, 0.08, 0.12), mat.satin(), 0, 0, 0);
+      put(g, roundedSlab(2.4, 0.2, 0.02, 0.1), mat.graphite(), 0, 0.76, 0.055);
+      [-1.04, -0.93, -0.82].forEach((x, i) => { put(g, new THREE.CylinderGeometry(0.032, 0.032, 0.03, 24), mat.glow(i === 2 ? 0x45f3e2 : 0x5f7cff), x, 0.76, 0.085).rotation.x = Math.PI / 2; });
+      put(g, roundedSlab(1.1, 0.09, 0.02, 0.045), mat.graphite({ color: 0x353845 }), 0.15, 0.76, 0.075); // address bar
+      // phone in front of the browser's right side
+      const phone = new THREE.Group();
+      put(phone, roundedSlab(0.66, 1.3, 0.07, 0.1), mat.ceramic(), 0, 0, 0);
+      put(phone, roundedSlab(0.58, 1.2, 0.02, 0.07), mat.satin(), 0, 0, 0.045);
+      put(phone, roundedSlab(0.14, 0.03, 0.01, 0.015), mat.graphite(), 0, 0.55, 0.06); // speaker slot
+      phone.position.set(0.98, -0.16, 0.42);
+      phone.rotation.y = -0.18;
+      g.add(phone);
+      // The page: each element in its desktop and mobile layout (same material = same element), in build order.
+      const glowBlue = mat.glow(), glowTeal = mat.glow(0x45f3e2), text = mat.ceramic(), dim = mat.paper({ color: 0x5b606c, clearcoat: 0 }), hero = mat.blueGlass();
+      const Z = 0.075, PZ = 0.075;
+      const PAGE = [
+        // [desktop geo, x, y]                              [mobile geo, x, y]                         material
+        [[roundedSlab(0.14, 0.14, 0.03, 0.035), -0.98, 0.5], [roundedSlab(0.1, 0.1, 0.02, 0.025), -0.17, 0.44], glowBlue],   // logo
+        [[roundedSlab(0.62, 0.06, 0.02, 0.03), 0.72, 0.5], [roundedSlab(0.08, 0.03, 0.01, 0.015), 0.19, 0.44], dim],          // nav → menu
+        [[roundedSlab(0.92, 0.6, 0.05, 0.07), 0.52, 0.06], [roundedSlab(0.48, 0.34, 0.03, 0.05), 0, 0.17], hero],             // hero image
+        [[roundedSlab(0.82, 0.1, 0.03, 0.05), -0.55, 0.26], [roundedSlab(0.36, 0.05, 0.02, 0.025), -0.06, -0.06], text],      // headline
+        [[roundedSlab(0.6, 0.06, 0.02, 0.03), -0.66, 0.1], [roundedSlab(0.26, 0.035, 0.015, 0.017), -0.11, -0.14], dim],      // copy
+        [[roundedSlab(0.34, 0.13, 0.04, 0.065), -0.79, -0.1], [roundedSlab(0.2, 0.08, 0.025, 0.04), -0.14, -0.25], glowTeal], // CTA
+        [[roundedSlab(1.06, 0.36, 0.05, 0.06), -0.55, -0.55], [roundedSlab(0.22, 0.2, 0.025, 0.035), -0.13, -0.44], text],   // card 1
+        [[roundedSlab(1.06, 0.36, 0.05, 0.06), 0.55, -0.55], [roundedSlab(0.22, 0.2, 0.025, 0.035), 0.13, -0.44], text],     // card 2
+      ];
+      const pieces = PAGE.map(([[dg, dx, dy], [mg, mx, my], m]) => [put(g, dg, m, dx, dy, Z), put(phone, mg, m, mx, my, PZ)]);
+      // ---- floating HTML / CSS / JS logos ----
+      const label = (txt, color, w, h, font, align = "center", pad = 0) => {
+        const c = document.createElement("canvas"); c.width = 256; c.height = Math.round((256 * h) / w);
+        const x = c.getContext("2d");
+        x.fillStyle = color; x.font = font; x.textAlign = align; x.textBaseline = "middle";
+        x.fillText(txt, align === "right" ? c.width - pad : c.width / 2, c.height / 2 + (align === "right" ? c.height * 0.22 : c.height * 0.04));
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
       };
-      part(roundedSlab(2.0, 1.4, 0.08, 0.1), mat.ceramic, 0, 0, 0);
-      part(roundedSlab(1.76, 0.62, 0.04, 0.06), mat.paper, 0, 0.27, 0.07);          // image
-      part(roundedSlab(1.0, 0.09, 0.03, 0.045), mat.satin, -0.38, -0.17, 0.07);      // title
-      part(roundedSlab(0.72, 0.06, 0.02, 0.03), mat.paper, -0.52, -0.31, 0.07);      // text
-      part(roundedSlab(0.5, 0.17, 0.05, 0.085), mat.blue, -0.63, -0.5, 0.08);        // button
-      part(roundedSlab(0.17, 0.17, 0.05, 0.085), mat.satin, 0.75, -0.5, 0.08);       // icon button
-      // Figma selection: blue frame + square handles
-      const sel = new THREE.Group(), W = 2.14, H = 1.54, T = 0.012, frameMat = mat.blue();
-      [[0, H / 2, W, T], [0, -H / 2, W, T], [W / 2, 0, T, H], [-W / 2, 0, T, H]].forEach(([x, y, w, h]) => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, T), frameMat); b.position.set(x, y, 0.1); sel.add(b);
-      });
-      [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sy]) => {
-        const hd = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.04), mat.ceramic()); hd.position.set((sx * W) / 2, (sy * H) / 2, 0.1);
-        const rim = new THREE.LineSegments(new THREE.EdgesGeometry(hd.geometry), new THREE.LineBasicMaterial({ color: BLUE })); hd.add(rim);
-        sel.add(hd);
-      });
-      g.add(sel);
-      // the scan line (where design turns into build)
-      const scan = new THREE.Mesh(new THREE.BoxGeometry(0.018, 1.7, 0.018), new THREE.MeshBasicMaterial({ color: TEAL, toneMapped: false }));
-      scan.position.z = 0.12; g.add(scan);
-      // floating </> tag
-      const code = new THREE.Group(), bar = (x, y, rz, len = 0.2) => { const b = new THREE.Mesh(roundedSlab(0.05, len, 0.05, 0.024), mat.glow()); b.position.set(x, y, 0); b.rotation.z = rz; code.add(b); };
-      // "<"  "/"  ">" — a bar rotated clockwise (negative z) leans its top to the right
-      bar(-0.25, 0.055, -0.85, 0.15); bar(-0.25, -0.055, 0.85, 0.15); bar(0, 0, -0.35, 0.32); bar(0.25, 0.055, 0.85, 0.15); bar(0.25, -0.055, -0.85, 0.15);
-      code.position.set(1.18, 0.86, 0.35); g.add(code);
-      g.rotation.set(0.32, -0.5, 0.02); g.position.x = -0.05;
+      // Shield face: the word small on top, the version number big below (like the real HTML5 / CSS3 marks)
+      const shieldFace = (word, glyph) => {
+        const c = document.createElement("canvas"); c.width = 256; c.height = 300;
+        const x = c.getContext("2d");
+        x.fillStyle = "#ffffff"; x.textAlign = "center"; x.textBaseline = "middle";
+        x.font = "800 56px Arial, Helvetica, sans-serif"; x.fillText(word, 128, 52);
+        x.font = "900 170px Arial, Helvetica, sans-serif"; x.fillText(glyph, 128, 182);
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        return new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.92), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+      };
+      const shield = (color, word, glyph) => {
+        const s = new THREE.Shape();
+        s.moveTo(-0.5, 0.6); s.lineTo(0.5, 0.6); s.lineTo(0.42, -0.4); s.lineTo(0, -0.6); s.lineTo(-0.42, -0.4); s.closePath();
+        const geo = new THREE.ExtrudeGeometry(s, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 4 });
+        geo.translate(0, 0, -0.06);
+        const grp = new THREE.Group();
+        grp.add(new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3, envMapIntensity: 0.35 })));
+        const face = shieldFace(word, glyph); face.position.set(0, 0.02, 0.11); grp.add(face);
+        return grp;
+      };
+      const jsTile = () => {
+        const grp = new THREE.Group();
+        grp.add(new THREE.Mesh(roundedSlab(1, 1, 0.14, 0.12), new THREE.MeshPhysicalMaterial({ color: 0xf0d31a, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.6 })));
+        const t = label("JS", "#1a1a1a", 0.9, 0.9, "900 120px Arial, Helvetica, sans-serif", "right", 18); t.position.z = 0.14; grp.add(t);
+        return grp;
+      };
+      const logos = [
+        { o: shield(0xc4340e, "HTML", "5"), at: [-1.2, 1.02, 0.45], s: 0.38, ph: 0 },  // HTML
+        { o: shield(0x0f55a8, "CSS", "3"), at: [0.42, 1.12, 0.5], s: 0.34, ph: 2.1 },   // CSS
+        { o: jsTile(), at: [-1.58, -0.3, 0.55], s: 0.34, ph: 4.2 },                     // JS
+      ];
+      logos.forEach((l) => { l.o.scale.setScalar(l.s); l.o.position.set(...l.at); g.add(l.o); });
+      g.rotation.set(-0.34, 0.5, 0.05); g.position.x = -0.08;
+      const PERIOD = 7, BUILD_END = 0.66;
       return {
         object: g,
         tick: (t) => {
-          const sweep = Math.sin(t * 0.55) * 1.12;
-          scan.position.x = sweep;
-          g.rotation.y = -0.5 + Math.sin(t * 0.35) * 0.18;
-          g.position.y = Math.sin(t * 0.9) * 0.035;
-          code.position.y = 0.86 + Math.sin(t * 1.3) * 0.05; code.rotation.y = Math.sin(t * 0.8) * 0.4;
-          sel.scale.setScalar(1 + Math.sin(t * 2.2) * 0.004);
-          g.updateMatrixWorld(true);
-          local.solid.constant = sweep; local.wire.constant = -sweep;
-          solidPlane.copy(local.solid).applyMatrix4(g.matrixWorld);
-          wirePlane.copy(local.wire).applyMatrix4(g.matrixWorld);
+          const p = (t % PERIOD) / PERIOD;
+          const clear = easeInOut(window01(p, 0.9, 0.98)); // everything clears together, then rebuilds
+          const per = BUILD_END / PAGE.length;
+          pieces.forEach(([desk, mob], i) => {
+            const k = easeOut(window01(p, 0.05 + i * per, 0.05 + (i + 0.9) * per)) * (1 - clear);
+            for (const [o, z] of [[desk, Z], [mob, PZ]]) {
+              o.scale.setScalar(Math.max(1e-3, k));
+              o.position.z = z + (1 - k) * 0.4; // drops in from in front
+            }
+          });
+          logos.forEach((l, i) => {
+            l.o.position.y = l.at[1] + Math.sin(t * 1.1 + l.ph) * 0.05;
+            l.o.rotation.set(Math.sin(t * 0.7 + l.ph) * 0.12, -0.35 + Math.sin(t * 0.8 + l.ph) * 0.35, Math.sin(t * 0.5 + i) * 0.06);
+          });
+          phone.rotation.y = -0.18 + Math.sin(t * 0.6) * 0.08;
+          phone.position.y = -0.16 + Math.sin(t * 1.1 + 1) * 0.025;
+          g.rotation.y = 0.5 + Math.sin(t * 0.4) * 0.14;
+          g.position.y = Math.sin(t * 0.9) * 0.03;
         },
       };
     },

@@ -18,7 +18,7 @@ export const services = [
     description: "Hand over the designs. You'll get back a fast, responsive site in Webflow, Framer or Astro that your team can update without calling us.",
     tags: ["Webflow", "Framer", "Astro", "CMS Setup"],
     image: "/uniflow/img/service-design.webp",
-    alt: "3D design frame with a blue selection turning from wireframe into a built component",
+    alt: "3D browser and phone building the same responsive website side by side, with HTML, CSS and JavaScript logos floating around",
   },
   {
     key: "migration",

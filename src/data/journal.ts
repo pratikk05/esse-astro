@@ -180,6 +180,11 @@ export interface Post {
   alt: string;
   theme: Theme;
   body: PTBlock[];
+  /** SEO (optional; fall back to title / excerpt) */
+  seoTitle?: string;
+  metaDescription?: string;
+  tags?: string[];
+  faqs?: { question: string; answer: string }[];
 }
 
 let key = 0;
@@ -214,6 +219,10 @@ interface PostDoc {
   theme?: Theme;
   coverImage?: { asset?: { _ref: string }; alt?: string };
   body?: PTBlock[];
+  seoTitle?: string;
+  metaDescription?: string;
+  tags?: string[];
+  faqs?: { question?: string; answer?: string }[];
 }
 
 /** Journal posts, newest first: Sanity when it has posts, otherwise the local three. */
@@ -235,6 +244,10 @@ export async function getPosts(): Promise<Post[]> {
       alt: d.coverImage!.alt ?? "",
       theme: d.theme ?? "blue",
       body: d.body ?? [],
+      seoTitle: d.seoTitle || undefined,
+      metaDescription: d.metaDescription || undefined,
+      tags: d.tags ?? [],
+      faqs: (d.faqs ?? []).filter((f): f is { question: string; answer: string } => !!(f.question && f.answer)),
     };
   });
 }

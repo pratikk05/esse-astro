@@ -68,16 +68,41 @@
   ::view-transition-old(root) {
     animation: none;
   }
-  ::view-transition-new(root) {
-    animation: page-in 0.38s cubic-bezier(0.65, 0, 0.35, 1) both;
+  /* The "closing" half for navigations the page can't animate itself (browser Back / Forward): the new
+     page's first frame is the solid ink cover, revealed over the old page as squares growing on the 12px
+     grid — the same box-filling move as the link-click cover. (After a link click the old page is already
+     covered, so this ink-over-ink step is invisible.) Each 12px tile shows a centred square of half-size
+     --vt-half: a horizontal and a vertical band, intersected. */
+  @property --vt-half {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
   }
-  @keyframes page-in {
-    from { opacity: 0; }
+  ::view-transition-new(root) {
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent calc(50% - var(--vt-half)), #000 calc(50% - var(--vt-half)) calc(50% + var(--vt-half)), transparent calc(50% + var(--vt-half))),
+      linear-gradient(0deg, transparent calc(50% - var(--vt-half)), #000 calc(50% - var(--vt-half)) calc(50% + var(--vt-half)), transparent calc(50% + var(--vt-half)));
+    mask-image:
+      linear-gradient(90deg, transparent calc(50% - var(--vt-half)), #000 calc(50% - var(--vt-half)) calc(50% + var(--vt-half)), transparent calc(50% + var(--vt-half))),
+      linear-gradient(0deg, transparent calc(50% - var(--vt-half)), #000 calc(50% - var(--vt-half)) calc(50% + var(--vt-half)), transparent calc(50% + var(--vt-half)));
+    -webkit-mask-size: 12px 12px;
+    mask-size: 12px 12px;
+    -webkit-mask-repeat: repeat;
+    mask-repeat: repeat;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    animation: page-close 0.62s cubic-bezier(0.65, 0, 0.35, 1) both;
+  }
+  @keyframes page-close {
+    from { --vt-half: 0px; }
+    to { --vt-half: 6.5px; } /* just past the tile edge, so neighbours merge into solid ink */
   }
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-old(root),
     ::view-transition-new(root) {
       animation: none;
+      -webkit-mask-image: none;
+      mask-image: none;
     }
   }
   @keyframes preloader-failsafe {
@@ -191,8 +216,8 @@
       W = innerWidth;
       H = innerHeight;
       dpr = Math.min(devicePixelRatio || 1, 1.5);
-      canvas!.width = Math.round(W * dpr);
-      canvas!.height = Math.round(H * dpr);
+      canvas!.width = Math.ceil(W * dpr);
+      canvas!.height = Math.ceil(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       step = W < 700 ? 10 : 12; // one cell = one box of the site's 12px line grid
       cols = Math.ceil(W / step);
@@ -304,9 +329,11 @@
     function draw(p: number, now: number, percent: number, marks = true) {
       ctx.globalCompositeOperation = "source-over";
       ctx.globalAlpha = 1;
-      ctx.clearRect(0, 0, W, H);
+      ctx.clearRect(0, 0, canvas!.width, canvas!.height);
       ctx.fillStyle = INK;
-      ctx.fillRect(0, 0, W, H);
+      // Overdraw the edges: the canvas is rounded up to whole device pixels, so filling exactly W × H could
+      // leave its last row/column uncovered — a hairline of the page showing at the bottom of the cover.
+      ctx.fillRect(-2, -2, W + 4, H + 4);
       // The loader marks ease out as the seam starts to open.
       const strength = marks ? 1 - smooth01(clamp01(p / 0.35)) : 0;
       if (!marks) {
@@ -358,8 +385,11 @@
     function reveal(marks: boolean) {
       seamT = null;
       const MIN_HOLD = reduce ? 100 : marks ? 900 : 60;
+      // While the browser's page transition is still closing over the old page (Back / Forward), hold —
+      // the opening starts once the screen is fully covered (Layout.astro sets data-vt on `pagereveal`).
+      const vtClosing = () => root.dataset.vt === "1";
       const hasGradient = !!document.getElementById("liquid-gradient-canvas");
-      const MAX_HOLD = marks ? 7000 : hasGradient ? 2500 : 1200; // safety caps — the gradient is normally ready far sooner
+      const MAX_HOLD = marks ? 7000 : hasGradient ? 1800 : 1200; // safety caps — the gradient is normally ready far sooner
       const DISSOLVE = reduce ? 250 : marks ? 2300 : 1250;
       let loaded = marks ? 0 : 1; // 0 → 1: fonts (0.5) + window load (1)
       // The hero gradient must have drawn (and started blooming in) before the dots open, so the gap
@@ -370,8 +400,24 @@
       // hold until the bloom is well under way (it runs ~5s; open at ~2.6s, the rest finishes as the
       // dots dissolve) — the preloader's own timing (min hold, load) usually covers most of this
       const BLOOM_HOLD = reduce ? 0 : marks ? 2600 : 120; // page transitions have no bloom: open as soon as it's drawn
-      const gradientSettled = (now: number) => gradientAt === -1 || (gradientAt > 0 && now - gradientAt > BLOOM_HOLD);
+      // Only worth waiting for when the hero is actually on screen: coming Back to the middle of the page,
+      // the gradient never starts (it only runs while visible) and the cover would sit on black until the cap.
+      const heroOnScreen = () => {
+        const el = document.getElementById("liquid-gradient-canvas");
+        if (!el) return false;
+        const r = el.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight;
+      };
+      const gradientSettled = (now: number) => gradientAt === -1 || (!marks && !heroOnScreen()) || (gradientAt > 0 && now - gradientAt > BLOOM_HOLD);
       let shown = 0, start = 0, dissolveAt = 0, done = false, revealed = false, last = 0;
+      // Back/Forward (not from the cache): the browser restores the scroll position around the load
+      // event — open only after that, so the page never jumps under the opening dither.
+      let navType = "navigate";
+      try { navType = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming).type; } catch {}
+      if (!marks && navType === "back_forward" && document.readyState !== "complete") {
+        loaded = 0;
+        addEventListener("load", () => requestAnimationFrame(() => (loaded = 1)), { once: true });
+      }
       if (marks) {
         document.fonts?.ready.then(() => (loaded = Math.max(loaded, 0.5)));
         const onLoad = () => (loaded = 1);
@@ -418,7 +464,7 @@
           const progress = wantsGradient ? loaded * 0.85 + (gradientAt ? 0.15 : 0) : loaded;
           const target = Math.min(99, Math.max(progress * 100, (elapsed / MAX_HOLD) * 100));
           shown += (target - shown) * (1 - Math.exp(-dt / 220));
-          if ((loaded >= 1 && gradientSettled(now) && elapsed >= MIN_HOLD && (!marks || shown > 96)) || elapsed >= MAX_HOLD) {
+          if ((loaded >= 1 && gradientSettled(now) && elapsed >= MIN_HOLD && !vtClosing() && (!marks || shown > 96)) || elapsed >= MAX_HOLD) {
             dissolveAt = now;
             if (marks) { seamT = now * 0.001; buildThresholds(); } // open from the visible gap
           }

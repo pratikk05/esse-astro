@@ -22,14 +22,21 @@ const posts = (await getPosts()).slice(0, 3); // latest three
     <div class="padding-y-111">
       <header class="blog-header">
         <div>
-          <div data-fade><Tag label="JOURNAL" /></div>
+          <div data-fade><Tag label="BLOG" /></div>
           <h2 id="blog-title" class="heading-48 padding-top-12" data-split>Notes on Design &amp; Build</h2>
         </div>
         <div class="blog-aside" data-fade="1">
           <p class="blog-intro text-12 leading-base tracking-sm font-semibold text-grey-60">
             THINKING FROM THE STUDIO ON DESIGN SYSTEMS, PERFORMANCE AND 3D FOR THE WEB
           </p>
-          {JOURNAL_PAGES && <a class="blog-all text-12 font-semibold" href="/blog"><RollText text="ALL NOTES" /> <span aria-hidden="true">→</span></a>}
+          {JOURNAL_PAGES && (
+            <a class="project-cta blog-all" href="/blog" data-theme="light">
+              <span class="project-cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 12 12" width="12" height="12" fill="none"><path d="M1 6h10M6.5 1.5 11 6l-4.5 4.5" stroke="currentColor" stroke-width="1.2" /></svg>
+              </span>
+              <span class="project-cta-label text-11 font-bold">ALL POSTS</span>
+            </a>
+          )}
         </div>
       </header>
 
@@ -43,11 +50,10 @@ const posts = (await getPosts()).slice(0, 3); // latest three
                 <Card class:list={["blog-card", { "is-link": href }]} {...(href ? { href } : {})}>
                   <JournalThumb post={post} index={i} />
                   <p class="blog-meta text-12 font-semibold">
-                    <span class="text-grey-90">[0{i + 1}] {post.category.toUpperCase()}</span>
+                    <span class="blog-cat text-grey-90"><i aria-hidden="true"></i>{post.category.toUpperCase()}</span>
                     <span class="text-grey-50">{post.read.toUpperCase()}</span>
                   </p>
                   <h3 class="blog-title">{post.title}</h3>
-                  <p class="blog-excerpt para-14 text-grey-60">{post.excerpt}</p>
                   <p class="blog-foot text-12 font-semibold">
                     <time class="text-grey-50" datetime={post.iso}>{post.date.toUpperCase()}</time>
                     {href && <span class="blog-read text-grey-90"><RollText text="READ ARTICLE" /> →</span>}
@@ -65,6 +71,16 @@ const posts = (await getPosts()).slice(0, 3); // latest three
 
 <style>
   @layer components {
+    .blog-cat {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .blog-cat i {
+      width: 4px;
+      height: 4px;
+      background: var(--color-accent);
+    }
     .blog-header {
       display: grid;
       grid-template-columns: 1fr minmax(0, 22.5rem);
@@ -79,14 +95,6 @@ const posts = (await getPosts()).slice(0, 3); // latest three
     .blog-intro {
       margin: 0;
       text-box: trim-both cap alphabetic;
-    }
-    .blog-all {
-      display: inline-flex;
-      gap: 0.75rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 1px solid var(--color-grey-90);
-      color: var(--color-grey-90);
-      text-decoration: none;
     }
 
     .blog-grid {
@@ -125,9 +133,6 @@ const posts = (await getPosts()).slice(0, 3); // latest three
       letter-spacing: -0.03em;
       color: var(--color-grey-90);
       text-wrap: balance;
-    }
-    .blog-excerpt {
-      margin: 0.75rem 0 0;
     }
     .blog-foot {
       margin-top: auto;

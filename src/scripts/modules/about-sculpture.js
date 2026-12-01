@@ -1299,7 +1299,11 @@ export function createSculpture(canvas, token) {
   const ensureTarget = () => {
     if (target) return target;
     target = new WebGLRenderTarget(bufferSize.x || 1, bufferSize.y || 1, { samples: coarsePointer.matches ? 2 : 4, type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter });
-    target.texture.colorSpace = LinearSRGBColorSpace;
+    // Make three treat this target like the screen: tone-map + sRGB-encode in each material, so
+    // transparent layers (speaker grills, key legends) blend over the bright aluminium exactly as they do
+    // on the canvas. Blended in linear HDR instead, they washed out to white during the dissolve.
+    target.isXRRenderTarget = true;
+    target.texture.colorSpace = SRGBColorSpace;
     maskMaterial.uniforms.u_input.value = target.texture;
     return target;
   };
@@ -1426,7 +1430,9 @@ export function createSculpture(canvas, token) {
       if (t > 0) {
         maskMaterial.uniforms.u_bottomProgress.value = t;
         renderer.setRenderTarget(ensureTarget());
-        renderer.setClearColor(white, 0); // transparent: the dissolve shader paints the grid there
+        // Transparent BLACK (not white): see-through parts (speaker grills, key legends) blend into the
+        // clear colour, and the dissolve shader un-premultiplies — white would wash them out to nothing.
+        renderer.setClearColor(0x000000, 0);
         renderer.clear();
         renderer.render(scene, camera);
         renderer.setRenderTarget(null);

@@ -11,6 +11,7 @@ import "./modules/work-preview.js";
 import "./modules/section-overlap.js"; // Hero → logos, FAQ → CTA: pinned sink-back + pixel edge
 import "./modules/ripple-grid.js"; // the "Our stack" click-ripple line grid on every grid section
 import "./modules/text-reveal.js"; // [data-split] / [data-fade] text animations on view
+import { afterIntro } from "./lib/particles.js";
 
 const lazy = {
   ".bayer-dither-bg": () => import("./modules/pixel-background.js"), // pulls in Three.js
@@ -29,7 +30,9 @@ for (const [selector, load] of Object.entries(lazy)) {
   const els = [...document.querySelectorAll(selector)];
   if (!els.length) continue;
   let done = false;
-  const run = () => { if (done) return; done = true; io.disconnect(); load(); };
+  // Even a section that is already on screen (e.g. Back to the middle of the page) waits for the reveal
+  // to finish: its Three.js import + shader compile would otherwise stutter the dither animation.
+  const run = () => { if (done) return; done = true; io.disconnect(); afterIntro(load); };
   const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) run(); }, { rootMargin: "150% 0px" });
   els.forEach((el) => io.observe(el));
   pending.push({ run, top: els[0].getBoundingClientRect().top + scrollY });

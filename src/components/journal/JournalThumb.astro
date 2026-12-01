@@ -13,13 +13,11 @@ interface Props {
   class?: string;
 }
 const { post, index, ratio = "16 / 10", eager = false, class: className } = Astro.props;
-const n = String(index + 1).padStart(2, "0");
 ---
 
 <div class:list={["jt", `is-${post.theme}`, className]} style={`aspect-ratio:${ratio}`}>
   <img class="jt-art" src={post.image} alt={post.alt} width="1200" height="750" loading={eager ? "eager" : "lazy"} decoding="async" />
-  <span class="jt-label jt-num text-10" aria-hidden="true">[{n}]</span>
-  <span class="jt-label jt-brand text-10" aria-hidden="true">UNIFLOW / JOURNAL</span>
+  <span class="jt-label jt-brand text-10" aria-hidden="true">UNIFLOW / BLOG</span>
   <span class="jt-label jt-cat text-10" aria-hidden="true"><i></i>{post.category.toUpperCase()}</span>
 </div>
 
