@@ -1,10 +1,9 @@
+import { clamp01, easeOutCubic as easeOut } from "../../lib/math.js";
 // Ecommerce service model (used by service-models.js): frosted-glass shopping cart.
 // Frosted glass basket on a chrome frame, blue handle + wheels, floating inside a chrome orbit ring
 // with two teal tickets. Products drop into the basket and show through the glass.
 const BLUE = 0x2929fd;
 const TEAL = 0x1bdbce;
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
-const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
 const window01 = (p, a, b) => clamp01((p - a) / (b - a));
 
 export function buildCart(THREE) {

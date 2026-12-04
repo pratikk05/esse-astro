@@ -6,12 +6,12 @@
 // Reduced motion / no WebGL: no smoothing, and the stage simply fades out instead of dissolving.
 import gsap from "gsap";
 import { afterIntro, frameGate } from "../lib/particles.js";
+import { lerp } from "../lib/math.js";
 
 const STORY_END = 0.73; // story progress reached when the dissolve starts
 const DISSOLVE_VH = 1.1; // viewports of scroll the dissolve takes
 
 const { clamp } = gsap.utils;
-const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => {
   const t = clamp(0, 1, (v - a) / (b - a));
   return t * t * (3 - 2 * t);

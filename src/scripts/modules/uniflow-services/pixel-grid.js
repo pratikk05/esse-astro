@@ -2,7 +2,8 @@
 // One full-frame quad: the shader finds each fragment's 10px tile and runs the original per-row timing,
 // so the transition is identical to the old per-tile meshes at a single draw call.
 export const FLIP_EXPANSE = 0.02;
-export const clamp = (v) => Math.max(0, Math.min(1, v));
+import { clamp01 as clamp } from "../../lib/math.js";
+export { clamp };
 
 /** Scroll-progress window [start, end] of each of the count-1 transitions. */
 export function gridLimits(width, height, count = 5) {

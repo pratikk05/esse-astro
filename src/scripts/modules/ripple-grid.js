@@ -4,15 +4,15 @@
 // out from wherever you click (the prototype's "wake" spring simulation, same constants as Tools).
 // Tall sections don't get a giant canvas: the canvas covers the viewport ± a margin and jumps to
 // follow the scroll in whole grid rows, so the lines stay pinned to the section.
-// Same page-anchored rows as Tools. Colour matches Tools' fully faded-in line (#8494aa22); about-dissolve.frag paints the same grid.
+// Same page-anchored rows as Tools. Colour matches Tools' fully faded-in line (#8494aa17); about-dissolve.frag paints the same grid.
 
-import { cappedDpr } from "../lib/particles.js";
+import { cappedDpr, reducedMotion } from "../lib/particles.js";
 
 const HOSTS = ".section-pixel, .about-grid, .logo-grid";
-const LINE = "#8494aa22";
+const LINE = "#8494aa17"; // background grid line (lightened from #8494aa22)
 const WAKE = "#2929fd45";
 const PAD = 320; // px of canvas above/below the viewport
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = reducedMotion;
 const mobile = matchMedia("(width < 62rem)");
 
 // Every grid is anchored to the PAGE, not to its own section: rows sit at page y = 0, 12, 24…, so

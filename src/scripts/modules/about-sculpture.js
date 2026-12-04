@@ -23,6 +23,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import dissolveFragment from "./about-dissolve.frag";
 import { cappedDpr, coarsePointer, lowEnd } from "../lib/particles.js";
+import { lerp } from "../lib/math.js";
 
 // Which object sits on the stage: "mac" (beige compact computer, 1980s) or "tv" (the dark CRT set).
 // To go back to the TV, set this to "tv". To compare without editing, add ?model=tv or ?model=mac to the URL.
@@ -38,7 +39,6 @@ const MAX_PIXELS = 3.2e6; // drawing-buffer budget (≈ 2560×1250): 4K / 5K scr
 const LAPTOP_MODEL = "/models/macbook.glb";
 const PIXEL_SIZE = 12; // dissolve box size (CSS px) — one box of the stage line grid
 const ENV = { intensity: 1.1, highlight: "#d9d4cc" }; // neutral warm ring light, so the grey stays grey
-const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);

@@ -6,13 +6,13 @@
 // Reduced motion: nothing here runs; sections simply scroll.
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { clamp01 as clamp } from "../lib/math.js";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const REST_PROPS = "transform,filter,opacity,transformOrigin,translate,rotate,scale";
 const CELL = 8; // px per dither cell
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-const clamp = (v) => Math.min(1, Math.max(0, v));
 const hash = (x) => {
   const s = Math.sin(x * 127.1) * 43758.5453;
   return s - Math.floor(s);
@@ -95,7 +95,7 @@ function initPair(under) {
       invalidateOnRefresh: true,
       // At rest, drop the inline transform/filter/opacity entirely: even neutral values create stacking
       // contexts that wash out the hero copy over its gradient.
-      onLeaveBack: () => gsap.set(inner, { clearProps: REST_PROPS }),
+      onLeaveBack: () => inner.length && gsap.set(inner, { clearProps: REST_PROPS }),
       // A sticky hero stays stuck behind the rest of <main>; hide it once fully covered so it never
       // shows through transparent sections further down (Process).
       onLeave: () => plain && (under.style.visibility = "hidden"),
@@ -108,7 +108,7 @@ function initPair(under) {
         // Sharp glyph core fades out over the first ~1.5px of blur, so what's left is the blurred copy.
         under.style.setProperty("--overlap-core", Math.max(0, 1 - b / 2).toFixed(3));
       },
-      onRefresh: (st) => st.progress === 0 && gsap.set(inner, { clearProps: REST_PROPS }),
+      onRefresh: (st) => inner.length && st.progress === 0 && gsap.set(inner, { clearProps: REST_PROPS }),
     },
   });
   // fromTo with explicit start values: tweening from `filter: none` makes GSAP start at brightness(0),

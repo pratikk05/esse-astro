@@ -59,6 +59,6 @@ void main() {
   // The target already holds display-ready colour (tone-mapped + sRGB, like the canvas — see ensureTarget)
   vec3 tv = clamp(straight, 0.0, 1.0);
   float line = step(mod(css.x, 12.0), 1.0) + step(mod(css.y, 12.0), 1.0);
-  vec3 stage = mix(vec3(1.0), vec3(0.959, 0.964, 0.972), min(line, 1.0)); // ripple-grid.js line (#8494aa22, 0.64px)
+  vec3 stage = mix(vec3(1.0), vec3(0.972, 0.976, 0.981), min(line, 1.0)); // ripple-grid.js line (#8494aa17, 0.64px)
   FragColor = vec4(mix(stage, tv, src.a), blue ? 0.0 : 1.0);
 }

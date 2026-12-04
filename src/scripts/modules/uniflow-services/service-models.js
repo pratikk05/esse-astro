@@ -13,13 +13,11 @@
 //   webapp    — a dashboard: sidebar selection moves, stat tiles tick, a bar chart keeps re-sorting live
 
 import { buildCart } from "./ecommerce-cart.js";
+import { clamp01, easeOutCubic as easeOut, easeInOutCubic as easeInOut } from "../../lib/math.js";
 
 const BLUE = 0x2929fd;
 const TEAL = 0x1bdbce;
 
-const clamp01 = (x) => Math.min(1, Math.max(0, x));
-const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
-const easeInOut = (x) => { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const window01 = (p, a, b) => clamp01((p - a) / (b - a)); // 0 → 1 across [a, b]
 
 // options.lite: touch devices — see-through glass instead of refraction, lighter multisampling.

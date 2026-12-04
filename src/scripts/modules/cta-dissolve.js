@@ -1,10 +1,10 @@
+import { clamp01 as clamp } from "../lib/math.js";
 // CTA reveal — the same move as About → Stats: the CTA is pinned in place while a white dithered veil
 // (the FAQ's colour) is eaten away from the bottom up, so the blue rises through the pixels.
 // The scene is tucked under the FAQ's bottom half (Cta.astro), so the reveal starts as the FAQ
 // passes the middle of the screen and finishes as it leaves. Reduced motion: no veil (CSS).
 const CELL = 8;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-const clamp = (v) => Math.min(1, Math.max(0, v));
 const hash = (x) => {
   const s = Math.sin(x * 127.1) * 43758.5453;
   return s - Math.floor(s);

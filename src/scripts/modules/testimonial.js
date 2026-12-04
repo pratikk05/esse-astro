@@ -271,8 +271,8 @@ function initLogo(wrap) {
       const a = Math.atan2(dy, dx);
       const x = p.x + padding + Math.cos(a) * settings.displacement * f;
       const y = p.y + padding + Math.sin(a) * settings.displacement * f;
-      ctx.moveTo(x + dotRadius, y);
-      ctx.arc(x, y, dotRadius, 0, Math.PI * 2);
+      // square bits (pixel language) instead of round dots
+      ctx.rect(x - dotRadius, y - dotRadius, dotRadius * 2, dotRadius * 2);
     }
     ctx.fill();
     if (visible && (morphing || Math.abs(pointer.x - pointer.sx) > 0.05 || Math.abs(pointer.y - pointer.sy) > 0.05)) wake();

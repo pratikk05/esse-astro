@@ -265,7 +265,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
         ctx.clearRect(0, 0, width, height);
         const base = ctx.createLinearGradient(0, 0, 0, 480);
         base.addColorStop(0, "#8494aa00");
-        base.addColorStop(1, "#8494aa22");
+        base.addColorStop(1, "#8494aa17");
         ctx.lineWidth = mobile.matches ? 0.6375 : 0.85;
         ctx.strokeStyle = base;
         ctx.beginPath();
@@ -321,6 +321,12 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       isolation: isolate;
       overflow: clip;
       background: var(--color-white);
+    }
+    /* When it slides over the black services section (section-overlap.js), let its pixel edge show
+       above the top while still clipping the sides and bottom */
+    .tl:global(.overlap-over) {
+      overflow: visible;
+      clip-path: inset(-45svh 0 0 0);
     }
     .tl-grid {
       position: absolute;

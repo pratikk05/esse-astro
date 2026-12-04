@@ -231,18 +231,22 @@
 
 /* ---- Text reveal (scripts/modules/text-reveal.js) ---- */
 @layer components {
+  /* Line colour sweep: each word paints its slice of one line-wide gradient (the text's own colour,
+     then a brand-blue edge, then transparent), so the whole line fills in left to right. --lw / --wx
+     (line width, word offset in px) and --final (the word's colour) are set by the script; GSAP tweens
+     --bg-progress 30 → 100. */
   .tr-word {
     display: inline-block;
-    overflow: clip;
-    overflow-clip-margin: 0.12em; /* keep descenders while masked */
-    vertical-align: top;
-    padding-bottom: 0.08em;
-    margin-bottom: -0.08em;
   }
-  .tr-inner {
-    display: inline-block;
-    transform-origin: 0 100%;
-    will-change: transform;
+  .tr-sweep {
+    --bg-progress: 30;
+    color: transparent;
+    background-image: linear-gradient(90deg, var(--final) 0%, var(--final) 30%, var(--color-secondary) 40%, transparent 50%, transparent 100%);
+    background-repeat: no-repeat;
+    background-size: calc(var(--lw) * 3.5px) 100%;
+    background-position-x: calc(var(--lw) * -2.5px * (100 - var(--bg-progress)) / 100 - var(--wx) * 1px);
+    -webkit-background-clip: text;
+    background-clip: text;
   }
 
   /* ---- Section overlap (scripts/modules/section-overlap.js) ---- */

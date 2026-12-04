@@ -2,10 +2,11 @@
 // One shared Mac-style window follows the cursor while a work card is hovered and
 // cycles through that card's gallery with a bottom-up wipe. Mouse/trackpad only.
 import gsap from "gsap";
+import { reducedMotion } from "../lib/particles.js";
 
 const CYCLE = 0.9; // seconds per screen
 const fine = matchMedia("(hover: hover) and (pointer: fine)");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const reduced = reducedMotion;
 
 function initPreview(preview) {
   const screen = preview.querySelector("[data-work-preview-screen]");

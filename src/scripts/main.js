@@ -20,6 +20,7 @@ const lazy = {
   ".faq-wrapper": () => import("./modules/faq-accordion.js"),
   ".process_container": () => import("./modules/uniflow-process.js"), // canvas circle-to-gear + card sequence
   ".services, .mobile-services": () => import("./modules/uniflow-services/index.js"), // pulls in Three.js + GSAP ScrollTrigger
+  "[data-services-dial]": () => import("./modules/services-dial.js"), // black services "dial" section
 };
 
 // Each section's code loads when it nears the viewport — or earlier, while the browser is idle after

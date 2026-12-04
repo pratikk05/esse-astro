@@ -46,13 +46,13 @@ const scaleTicks = Array.from({ length: 41 }, (_, i) => i);
     <div class="about-opening container" data-about-opening>
       <div class="about-opening-head" data-about-title>
         <Tag label="LET'S TALK" class="justify-center" />
-        <h2 class="heading-64 text-grey-90 padding-top-24">Let's Talk About <br class="about-br" />Your Website.</h2>
+        <h2 class="heading-64 text-grey-90 padding-top-24" data-split>Let's Talk About <br class="about-br" />Your Website.</h2>
       </div>
       <ul class="about-promises" data-about-note>
         {["Honest questions", "Straight answers", "Plain English"].map((line, i) => (
           <li>
-            <span class="text-12 text-secondary">0{i + 1}</span>
-            <span class="text-12 uppercase text-grey-90">{line}</span>
+            <span class="text-12 text-secondary" data-split>0{i + 1}</span>
+            <span class="text-12 uppercase text-grey-90" data-split>{line}</span>
           </li>
         ))}
       </ul>
