@@ -130,7 +130,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       background: var(--color-grey-100);
       color: var(--color-white);
     }
-    .sd-pattern { position: absolute; inset: 0; z-index: 0; opacity: 0.45; pointer-events: none; }
+    .sd-pattern { position: absolute; inset: 0; z-index: 0; opacity: 0.16; pointer-events: none; } /* very subtle */
     .sd-pattern-view { position: sticky; top: 0; height: 100svh; }
     .sd-pattern :global(.bayer-dither-bg) { pointer-events: none; }
     .sd-intro, .sd-rule, .sd-grid { position: relative; z-index: 1; }
@@ -159,11 +159,11 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       column-gap: 1.5rem;
     }
     .sd-label { grid-column: 1 / span 2; }
-    .sd-dial-col { grid-column: 3 / span 4; }
+    .sd-dial-col { grid-column: 3 / span 3; }
     /* bottom padding = half a screen minus half an item, so the last service is centred (and the dial
        still pinned) exactly when the section's end reaches the bottom of the screen — that is when the
        white section starts to slide over (section-overlap.js) */
-    .sd-list { grid-column: 7 / -1; padding-block: 38svh 19svh; }
+    .sd-list { grid-column: 6 / -1; padding-block: 38svh 19svh; }
     .sd-sticky {
       position: sticky;
       top: 50svh;
@@ -244,7 +244,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
     /* ---- list ---- */
     .sd-item {
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); /* wide title column: every title fits in two lines */
       column-gap: 2.5rem;
       align-items: start;
       min-height: 62svh;
@@ -255,6 +255,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
     .sd-num { color: rgb(255 255 255 / 0.45); }
     .sd-title {
       color: var(--color-white);
+      text-wrap: balance;
       transform-origin: 0 50%;
     }
     .sd-body { display: flex; flex-direction: column; gap: 1.25rem; padding-top: 2rem; }

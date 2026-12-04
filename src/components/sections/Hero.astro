@@ -118,6 +118,10 @@ import PixelArrow from "../ui/PixelArrow.astro";
       width: 9.5em; /* keeps the Figma 3-line break at 64px */
       max-width: 100%;
     }
+    /* a little more air between the navbar and the headline */
+    @media (width >= 48rem) {
+      .hero-title { margin-top: 2rem; }
+    }
     .hero-intro-block {
       margin-top: 2rem;
     }
