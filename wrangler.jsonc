@@ -1,0 +1,17 @@
+// Cloudflare Workers deploy (Workers & Pages → esse-astro). `wrangler deploy` runs the build below, then
+// uploads dist/ as static assets; only /api/* reaches the Worker (src/server/worker.js), every other
+// request is served straight from the static files. Secrets/vars: dashboard → Settings → Variables and Secrets.
+{
+  "name": "esse-astro",
+  "compatibility_date": "2026-11-01",
+  "main": "src/server/worker.js",
+  "build": { "command": "pnpm run build" },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "observability": { "enabled": true }
+}

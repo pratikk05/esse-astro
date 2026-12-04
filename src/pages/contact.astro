@@ -15,22 +15,14 @@ import Tag from "../components/ui/Tag.astro";
 import IconInstagram from "../assets/svg/menu/icon-instagram.svg";
 import IconLinkedin from "../assets/svg/menu/icon-linkedin.svg";
 
-// Placeholder ranges — replace with the real budget bands.
-const budgets = [
-  { value: "under-5k", label: "Under $5,000" },
-  { value: "5k-10k", label: "$5,000 – $10,000" },
-  { value: "10k-25k", label: "$10,000 – $25,000" },
-  { value: "25k-plus", label: "$25,000+" },
-  { value: "unsure", label: "Not sure yet" },
-];
 // The same services (and order) as the home page's Services section (uniflow-services/data.js), split
 // into two columns: first half left, second half right.
 const serviceTitles = homeServices.map((s) => s.title);
 const half = Math.ceil(serviceTitles.length / 2);
 const services = [serviceTitles.slice(0, half), serviceTitles.slice(half)];
-const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 import PixelArrow from "../components/ui/PixelArrow.astro";
 import { services as homeServices } from "../scripts/modules/uniflow-services/data.js";
+import { budgets, slug } from "../data/contact-options.js"; // also checked by the server (api/submit.js)
 ---
 
 <Layout title="Contact — Uniflow">
@@ -113,6 +105,12 @@ import { services as homeServices } from "../scripts/modules/uniflow-services/da
                 }
               </div>
             </fieldset>
+            <!-- Spam protection (scripts/lib/secure-form.js): a field people never see or fill, and the
+                 Cloudflare Turnstile check, which stays invisible unless Cloudflare needs a click -->
+            <div class="hp-field" aria-hidden="true">
+              <label>Leave this empty <input type="text" name="company_url" tabindex="-1" autocomplete="off" data-hp /></label>
+            </div>
+            <div class="turnstile-slot is-wide" data-turnstile></div>
             <div class="contact-actions is-wide">
               <button class="project-cta contact-submit" type="submit" data-theme="dark">
                 <span class="project-cta-icon" aria-hidden="true">
@@ -494,8 +492,10 @@ import { services as homeServices } from "../scripts/modules/uniflow-services/da
 </style>
 
 <script>
+  import { secureForm, failureMessage } from "../scripts/lib/secure-form.js";
   const form = document.querySelector<HTMLFormElement>("[data-contact-form]");
   if (form) {
+    const secure = secureForm(form, { action: "contact", slot: form.querySelector<HTMLElement>("[data-turnstile]")! });
     const status = form.querySelector<HTMLElement>("[data-status]")!;
     const submit = form.querySelector<HTMLButtonElement>("[type=submit]")!;
 
@@ -543,7 +543,7 @@ import { services as homeServices } from "../scripts/modules/uniflow-services/da
       field.addEventListener("change", () => validate(field));
     });
 
-    form.addEventListener("submit", (event) => {
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       status.textContent = "";
       status.classList.remove("is-success");
@@ -553,17 +553,32 @@ import { services as homeServices } from "../scripts/modules/uniflow-services/da
         status.textContent = "Please complete the highlighted fields.";
         return;
       }
-      // No backend is connected yet: the data is handed to a `uniflow:enquiry` event for the future integration.
+      // Sent to HubSpot through the secure endpoint (src/server/worker.js → src/server/forms.js)
       const data = new FormData(form);
-      const detail = { ...Object.fromEntries(data), services: data.getAll("services"), source: "contact" };
+      const str = (k: string) => String(data.get(k) ?? "");
+      const payload = {
+        name: str("name"), email: str("email"), contact: str("contact"), phone: str("phone"),
+        budget: str("budget"), services: data.getAll("services").map(String), message: str("message"),
+      };
       submit.disabled = true;
-      form.dispatchEvent(new CustomEvent("uniflow:enquiry", { bubbles: true, detail }));
+      status.textContent = "Sending…";
+      const result = await secure.send(payload);
+      submit.disabled = false;
+      if (!result.ok) {
+        // the server names any field it refused: mark those
+        result.fields?.forEach((name: string) => {
+          const field = form.querySelector<HTMLElement>(`[name="${name}"]`)?.closest<HTMLElement>("[data-field]");
+          if (field) setError(field, "Please check this field.");
+        });
+        status.textContent = failureMessage(result.status);
+        return;
+      }
+      form.dispatchEvent(new CustomEvent("uniflow:enquiry", { bubbles: true, detail: { source: "contact" } }));
       form.reset();
       form.querySelectorAll("[data-select]").forEach((s) => s.dispatchEvent(new Event("select:reset")));
       fields.forEach((field) => setError(field, ""));
       status.textContent = "Thanks — we’ve got your details and will be in touch.";
       status.classList.add("is-success");
-      submit.disabled = false;
     });
   }
 </script>

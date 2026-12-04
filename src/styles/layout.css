@@ -337,3 +337,19 @@
     }
   }
 }
+
+/* ---- Form spam protection (scripts/lib/secure-form.js) ---- */
+@layer components {
+  /* honeypot: off-screen for people, still in the DOM for bots that fill every field */
+  .hp-field {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  /* Turnstile is invisible unless Cloudflare asks for a click: the slot takes no space until then */
+  .turnstile-slot:empty {
+    display: none;
+  }
+}

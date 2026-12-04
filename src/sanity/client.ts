@@ -5,12 +5,12 @@
  * are used on the site. If Sanity is unreachable or empty, callers fall back to the local content in
  * src/data/*, so the site always builds.
  * Publishing in the Studio only reaches the live site after a rebuild: a Sanity webhook calls the
- * Vercel deploy hook (see README / setup notes).
+ * Cloudflare Pages deploy hook.
  */
 import { createClient, type QueryParams } from "@sanity/client";
 
 // Public values (not secrets), with the live project as the default so every build — local or on
-// Vercel — reads Sanity even when the env vars are not set there. .env can still override them.
+// Cloudflare — reads Sanity even when the env vars are not set there. .env can still override them.
 const projectId = (import.meta.env.PUBLIC_SANITY_PROJECT_ID as string | undefined) || "58ks4qdn";
 const dataset = (import.meta.env.PUBLIC_SANITY_DATASET as string | undefined) || "production";
 

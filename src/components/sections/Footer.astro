@@ -59,6 +59,8 @@ const socials = [
               <span class="project-cta-label text-11 font-bold">SUBSCRIBE</span>
             </button>
           </div>
+          <div class="hp-field" aria-hidden="true"><label>Leave this empty <input type="text" name="company_url" tabindex="-1" autocomplete="off" data-hp /></label></div>
+          <div class="turnstile-slot" data-turnstile></div>
           <p class="footer-news-status text-11" role="status" aria-live="polite" data-footer-status>ONE USEFUL EMAIL WHEN WE PUBLISH. UNSUBSCRIBE ANYTIME.</p>
         </form>
         <div class="footer-copy text-12">
@@ -327,13 +329,16 @@ const socials = [
 </style>
 
 <script>
-  // Journal subscription. No mailing service is connected yet: a valid email is handed to a
-  // `uniflow:subscribe` event (like the contact form's `uniflow:enquiry`) for the future integration.
+  // Journal subscription → HubSpot "Newsletter" form, through the secure endpoint
+  // (scripts/lib/secure-form.js → src/server/worker.js → src/server/forms.js).
+  import { secureForm, failureMessage } from "../../scripts/lib/secure-form.js";
   document.querySelectorAll<HTMLFormElement>("[data-footer-form]").forEach((form) => {
     const input = form.querySelector<HTMLInputElement>('input[name="email"]')!;
     const status = form.querySelector<HTMLElement>("[data-footer-status]")!;
+    const button = form.querySelector<HTMLButtonElement>("[type=submit]")!;
     const initial = status.textContent;
-    form.addEventListener("submit", (event) => {
+    const secure = secureForm(form, { action: "newsletter", slot: form.querySelector<HTMLElement>("[data-turnstile]")! });
+    form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const email = input.value.trim();
       if (!input.checkValidity() || !email) {
@@ -342,7 +347,17 @@ const socials = [
         input.focus();
         return;
       }
-      form.dispatchEvent(new CustomEvent("uniflow:subscribe", { bubbles: true, detail: { email, source: "footer" } }));
+      button.disabled = true;
+      status.textContent = "SUBSCRIBING…";
+      delete status.dataset.state;
+      const result = await secure.send({ email });
+      button.disabled = false;
+      if (!result.ok) {
+        status.textContent = failureMessage(result.status).toUpperCase();
+        status.dataset.state = "error";
+        return;
+      }
+      form.dispatchEvent(new CustomEvent("uniflow:subscribe", { bubbles: true, detail: { source: "footer" } }));
       status.textContent = "THANKS — YOU'RE ON THE LIST.";
       status.dataset.state = "ok";
       form.reset();

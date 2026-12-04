@@ -1,0 +1,23 @@
+# Cloudflare Pages response headers (replaces vercel.json).
+
+# Every page: security headers
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Hashed build assets never change: cache for a year
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Images, fonts, 3D models, audio: 30 days, refreshed in the background
+/uniflow/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+/images/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+/fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+/models/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
