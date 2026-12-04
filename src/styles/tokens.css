@@ -13,7 +13,11 @@
   --breakpoint-2xl: 90rem;  /* 1440px — Figma reference width */
 
   /* ---------- Fonts ---------- */
-  --font-primary: "Geist Pixel", "42 Dotsans", Arial, sans-serif; /* heading-64/48/40/32 (Geist Pixel) */
+  /* Heading font switch (heading-64/48/40/32 and every var(--font-primary)).
+     Trying 42dot Sans for now. To go back to Geist Pixel: set --font-primary to var(--font-pixel)
+     and un-comment the Geist Pixel <link rel="preload"> in src/layouts/Layout.astro. */
+  --font-pixel: "Geist Pixel", "42 Dotsans", Arial, sans-serif;
+  --font-primary: "42 Dotsans", Arial, sans-serif;
   --font-secondary: "42 Dotsans", Arial, sans-serif;   /* para-*, subheading-16, heading-secondary-32 */
   --font-tertiary: Jetbrainsmono, Verdana, sans-serif; /* text-*, numeric-76: labels, tags, numbers */
 

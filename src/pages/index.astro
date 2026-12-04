@@ -6,7 +6,7 @@ import LogoMarquee from "../components/sections/LogoMarquee.astro";
 import About from "../components/sections/About.astro";
 import Stats from "../components/sections/Stats.astro";
 import Works from "../components/sections/Works.astro";
-import Services from "../components/sections/Services.astro";
+// import Services from "../components/sections/Services.astro"; // grey Services section — removed for now; to bring it back un-comment this + <Services /> below (and set ServicesDial.astro's id back to "services-dial", so the two ids don't clash)
 import ServicesDial from "../components/sections/ServicesDial.astro"; // black "dial" version of Services, to compare — remove this + <ServicesDial /> to undo
 import Tools from "../components/sections/Tools.astro"; // "Our stack" tools grid — remove this + <Tools /> to undo
 import Team from "../components/sections/Team.astro";
@@ -30,7 +30,7 @@ import Footer from "../components/sections/Footer.astro";
     <About />
     <Stats />
     <Works />
-    <Services />
+    {/* <Services /> */}
     <ServicesDial />
     <Tools />
     <Process />

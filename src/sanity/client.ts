@@ -1,14 +1,18 @@
 /**
  * Sanity (content for Works + Journal). Read-only client for published content, used at build time
  * (and per request in `astro dev`). The Studio lives separately in /studio (standalone, not embedded).
- * Project ID + dataset are public values (PUBLIC_* in .env); no tokens are used on the site.
- * If Sanity is not configured, unreachable or empty, callers fall back to the local content in
+ * Project ID + dataset are public values (defaults below, overridable by PUBLIC_* in .env); no tokens
+ * are used on the site. If Sanity is unreachable or empty, callers fall back to the local content in
  * src/data/*, so the site always builds.
+ * Publishing in the Studio only reaches the live site after a rebuild: a Sanity webhook calls the
+ * Vercel deploy hook (see README / setup notes).
  */
 import { createClient, type QueryParams } from "@sanity/client";
 
-const projectId = import.meta.env.PUBLIC_SANITY_PROJECT_ID as string | undefined;
-const dataset = (import.meta.env.PUBLIC_SANITY_DATASET as string | undefined) ?? "production";
+// Public values (not secrets), with the live project as the default so every build — local or on
+// Vercel — reads Sanity even when the env vars are not set there. .env can still override them.
+const projectId = (import.meta.env.PUBLIC_SANITY_PROJECT_ID as string | undefined) || "58ks4qdn";
+const dataset = (import.meta.env.PUBLIC_SANITY_DATASET as string | undefined) || "production";
 
 export const sanityClient = projectId
   ? createClient({
