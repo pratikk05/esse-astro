@@ -1,6 +1,6 @@
 import gsap from "gsap";
 import {createSectionReveal} from './section-reveal.js';
-import * as THREE from "three";
+import {THREE} from "./three.js";
 import {createServiceModels} from './service-models.js';
 import {clamp,gridLimits,transition,vertexShader,wipeFragment} from './pixel-grid.js';
 import {cappedDpr,coarsePointer,frameGate} from '../../lib/particles.js';

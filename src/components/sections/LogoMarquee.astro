@@ -115,7 +115,7 @@ const logos = clients.map(([file, name, ratio]) => {
     .logo-tile {
       width: var(--tile-w);
       height: var(--tile-h);
-      transition: transform 0.6s var(--ease-esse), background-color 0.4s ease;
+      transition: transform 0.6s var(--ease-esse);
     }
     .logo-mark {
       display: block;
@@ -125,19 +125,11 @@ const logos = clients.map(([file, name, ratio]) => {
       background-color: var(--color-grey-50);
       -webkit-mask: var(--logo) center / contain no-repeat;
       mask: var(--logo) center / contain no-repeat;
-      transition: background-color 0.4s ease;
     }
     .logo-marquee.is-dragging .logo-tile {
       transform: scale(0.97);
     }
-    @media (hover: hover) and (pointer: fine) {
-      .logo-tile:hover {
-        background-color: var(--color-surface);
-      }
-      .logo-tile:hover .logo-mark {
-        background-color: var(--color-grey-90);
-      }
-    }
+    /* No hover effect: the logos stay as they are */
   }
 
 </style>

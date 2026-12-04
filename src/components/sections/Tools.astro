@@ -46,6 +46,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
 
 <section id="stack" class="tl" aria-labelledby="tl-title" data-tl>
   <canvas class="tl-grid" aria-hidden="true" data-tl-grid></canvas>
+  <div class="white-fade is-bottom tl-fade" aria-hidden="true"></div>
 
   <!-- Orbit (prototype pixels; zoomed 0.75 on desktop, grid items on mobile) -->
   <div class="tl-frame">
@@ -327,6 +328,10 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       top: 0; /* script: minus the page-row phase */
       width: 100%;
       height: calc(100% + 12px);
+      pointer-events: none;
+    }
+    /* soft white fade at the bottom, blending the grid into the next section (sits under the content) */
+    .tl-fade {
       pointer-events: none;
     }
 

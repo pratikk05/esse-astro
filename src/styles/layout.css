@@ -124,6 +124,35 @@
     Project CTA — Figma component "Project CTA" (32:85): 162 × 40, arrow tile + Label 03.
     Default state from the Figma hero; hover mirrors the CTA-section button (tile slides across, button fills).
   */
+  /* Underlined text link ("Privacy Policy" etc.): the underline is drawn with a background line, so on
+     hover it can wipe out to the right and redraw from the left. Colour follows the link (currentColor). */
+  .link-draw {
+    text-decoration: none;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 2px;
+    transition: color 0.4s var(--ease-esse);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link-draw:hover {
+      animation: link-draw 0.75s var(--ease-esse) both;
+    }
+  }
+  .link-draw:focus-visible {
+    animation: link-draw 0.75s var(--ease-esse) both;
+  }
+  @keyframes link-draw {
+    0% { background-size: 100% 1px; background-position: 100% 100%; }
+    45% { background-size: 0% 1px; background-position: 100% 100%; }
+    46% { background-size: 0% 1px; background-position: 0 100%; }
+    100% { background-size: 100% 1px; background-position: 0 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .link-draw:hover,
+    .link-draw:focus-visible {
+      animation: none;
+    }
+  }
+
   .project-cta {
     --cta-fg: var(--color-white);
     --cta-line: rgb(255 255 255 / 0.55);
@@ -251,7 +280,9 @@
   }
   /* The button is small enough to take a real CSS blur without washing out: the filter blurs its
      border, arrow tile and label together. */
-  .overlap-sticky .project-cta {
+  /* Same for the other small non-text pieces: the featured work card and the status-bar icons
+     (available dot, scroll arrow box, globe). */
+  .overlap-sticky :is(.project-cta, .hf, .hero-dot, .hero-scroll-icon, .hero-globe) {
     filter: blur(calc(var(--overlap-blur, 0px) * 0.45));
     /* Build the filter layer up front — otherwise Chrome creates it on the first non-zero blur and the
        button stays sharp for a frame or two on the first scroll. */

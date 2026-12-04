@@ -553,37 +553,53 @@ function createScreen(reduced) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The modern site on the laptop: a 1240×800 canvas (the MacBook panel's proportions). Dark page, nav with a
-// hover-able CTA, headline reveal, and a 3D dot globe that turns toward the pointer while dots scatter
-// around the cursor. The pointer is the visitor's own (mirrored onto the screen); on touch devices
-// the cursor drifts on its own.
+// The modern site on the laptop: a 1240×800 canvas (the MacBook panel's proportions) drawing the Figma frame
+// "About us laptop screen" (1440×941, scaled to fit): dark radial page, header with nav + CTA, "Give Them a Reason
+// to Look Twice" hero, the interactive dot globe on the right and the performance metrics. It stays interactive: the headline
+// reveals line by line as the panel lights up, the globe turns toward the pointer and its dots scatter around it, the CTAs flip on hover and
+// the visitor's own pointer is mirrored onto the screen (on touch devices the cursor drifts on its own).
+// Assets (from Figma): public/images/laptop-screen/{logo,arrow}.svg
 const MW = 1240, MH = 800;
+const FW = 1440, FH = 940.86; // the Figma frame
 const SANS = '"42 Dotsans", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const MONO = 'Jetbrainsmono, "JetBrains Mono", ui-monospace, monospace';
+const PIXEL = '"Geist Pixel", "42 Dotsans", Helvetica, Arial, sans-serif';
+function loadImg(src) {
+  const img = new Image();
+  img.decoding = "async";
+  img.src = src;
+  return img;
+}
 function createModernScreen(reduced) {
-  const canvas = makeCanvas(MW, MH);
+  // Drawn at Q× the panel size so the small type and dots stay sharp on the laptop (lighter on phones).
+  const Q = coarsePointer.matches ? 1.5 : 2;
+  const canvas = makeCanvas(MW * Q, MH * Q);
   const g = canvas.getContext("2d");
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 8;
-  let logo = null;
-  loadWordmark((img) => (logo = tintImage(img, "#ffffff", 150, 34)));
+  const logo = loadImg("/images/laptop-screen/logo.svg");
+  const arrow = loadImg("/images/laptop-screen/arrow.svg");
+  const ready = (img) => img.complete && img.naturalWidth > 0;
+  let arrowBlue = null; // the hero CTA arrow on hover (blue on white)
+  arrow.onload = () => { arrowBlue = tintImage(arrow, "#2929fd", 46, 46); last = -1; };
+  logo.onload = () => (last = -1); // reduced motion draws once: redraw when the art arrives
 
-  // Fibonacci sphere
+  // Fibonacci sphere (the interactive globe)
   const N = 520, pts = [];
   for (let i = 0; i < N; i++) {
-    const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), a = i * 2.399963;
-    pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+    const y = 1 - (i / (N - 1)) * 2, rr = Math.sqrt(1 - y * y), a = i * 2.399963;
+    pts.push([Math.cos(a) * rr, y, Math.sin(a) * rr]);
   }
   const blue = [41, 41, 253], teal = [27, 219, 206];
+
+  const S = MW / FW, OY = (MH - FH * S) / 2; // uniform fit, centred vertically
   const auto = coarsePointer.matches;
   let startAt = -1e9, last = -1, revealDelay = 0.7;
   let mx = 0, my = 0, cx = MW / 2, cy = MH / 2, hover = 0, rot = 0;
+  const hov = { nav: 0, hero: 0, call: 0 };
   const e3 = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-  const pill = (x, y, w, h, fill, stroke) => {
-    g.beginPath(); g.roundRect(x, y, w, h, h / 2);
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 2; g.stroke(); }
-  };
+  const track = (v) => { if ("letterSpacing" in g) g.letterSpacing = v; };
 
   function draw(now) {
     const t = now / 1000;
@@ -591,17 +607,29 @@ function createModernScreen(reduced) {
     if (auto) { mx = Math.sin(t * 0.7) * 0.28; my = Math.sin(t * 1.1) * 0.2; }
     cx += ((mx + 0.5) * MW - cx) * 0.22;
     cy += ((my + 0.5) * MH - cy) * 0.22;
+    const fx = cx / S, fy = (cy - OY) / S; // cursor in Figma px
 
-    const bg = g.createRadialGradient(MW * 0.72, MH * 0.5, 40, MW * 0.6, MH * 0.5, MW * 0.75);
-    bg.addColorStop(0, "#14143a"); bg.addColorStop(1, "#05050c");
-    g.fillStyle = bg; g.fillRect(0, 0, MW, MH);
-    g.fillStyle = "rgba(255,255,255,0.035)";
-    for (let x = 0; x <= MW; x += 62) g.fillRect(x, 0, 1, MH);
-    for (let y = 0; y <= MH; y += 62) g.fillRect(0, y, MW, 1);
+    g.setTransform(Q, 0, 0, Q, 0, 0);
+    g.fillStyle = "#080e16";
+    g.fillRect(0, 0, MW, MH);
+    g.setTransform(S * Q, 0, 0, S * Q, 0, OY * Q);
+    g.textBaseline = "middle";
 
-    // globe
+    // background: elliptical radial glow (Figma: centre 608,418 · radii 800 × 348)
+    g.save();
+    g.translate(608, 418.16);
+    g.scale(1, 348.47 / 800);
+    const bg = g.createRadialGradient(0, 0, 0, 0, 0, 800);
+    bg.addColorStop(0, "#122752"); bg.addColorStop(0.33, "#0e1e39"); bg.addColorStop(0.66, "#091520"); bg.addColorStop(1, "#080e16");
+    g.fillStyle = bg;
+    g.fillRect(-1400, -2600, 2800, 5200);
+    g.restore();
+
+    // the interactive dot globe (as before): turns toward the pointer, dots scatter around the cursor.
+    // Drawn in canvas px so the dots stay crisp; sits where the Figma orbit artwork is.
     const k = e3(r / 1.1);
-    const R = 235 * (0.6 + 0.4 * k), gx = 880, gy = 420;
+    g.setTransform(Q, 0, 0, Q, 0, 0);
+    const R = 250 * (0.6 + 0.4 * k), gx = 1024.5 * S, gy = 506 * S + OY;
     rot += 0.006;
     const ry = rot + (cx / MW - 0.5) * 1.6, rx = 0.3 + (cy / MH - 0.5) * 1.1;
     const cyr = Math.cos(ry), syr = Math.sin(ry), cxr = Math.cos(rx), sxr = Math.sin(rx);
@@ -619,59 +647,100 @@ function createModernScreen(reduced) {
       g.fillRect(sx - sz / 2, sy - sz / 2, sz, sz);
     }
     g.save();
-    g.globalAlpha = 0.18 * k;
-    g.strokeStyle = "#ffffff"; g.lineWidth = 1.5;
+    g.globalAlpha = 0.35 * k;
+    g.strokeStyle = "#9fd8d6"; g.lineWidth = 1.5;
     g.beginPath(); g.ellipse(gx, gy, R * 1.32, R * 0.36, -0.28 + (cy / MH - 0.5) * 0.3, 0, Math.PI * 2); g.stroke();
     g.restore();
+    g.setTransform(S * Q, 0, 0, S * Q, 0, OY * Q);
 
-    // nav
+    // header
     g.globalAlpha = e3(r / 0.5);
-    if (logo) g.drawImage(logo, 70, 70);
-    g.font = `500 21px ${SANS}`; g.fillStyle = "#9a9ab8";
-    ["Work", "Services", "Studio", "Journal"].forEach((l, i) => g.fillText(l, 520 + i * 118, 95));
-    const bx = MW - 270, by = 60, bw = 200, bh = 52;
-    const over = cx > bx && cx < bx + bw && cy > by && cy < by + bh;
-    hover += ((over ? 1 : 0) - hover) * 0.25;
-    pill(bx, by, bw, bh, hover > 0.5 ? "#ffffff" : "#2929fd");
-    g.fillStyle = hover > 0.5 ? "#2929fd" : "#ffffff"; g.font = `600 20px ${SANS}`;
-    g.fillText("Start a project", bx + 34, by + 33);
-    g.globalAlpha = 1;
+    if (ready(logo)) g.drawImage(logo, 40, 24, 131.942, 29.916);
+    const hy = 24 + 14.958; // header centre line
+    g.font = `500 11px ${MONO}`; track("-0.11px");
+    const ctaW = 40 + g.measureText("START A PROJECT").width, ctaX = FW - 40 - ctaW;
+    const overNav = fx > ctaX && fx < ctaX + ctaW && fy > 24 && fy < 24 + 29.15;
+    hov.nav += ((overNav ? 1 : 0) - hov.nav) * 0.25;
+    g.fillStyle = hov.nav > 0.5 ? "#ffffff" : "#2929fd";
+    g.beginPath(); g.roundRect(ctaX, 24 + 0.38, ctaW, 29.15, 2); g.fill();
+    g.fillStyle = hov.nav > 0.5 ? "#2929fd" : "#ffffff";
+    g.fillText("START A PROJECT", ctaX + 20, hy);
+    g.font = `400 14px ${MONO}`; track("0px"); g.fillStyle = "#eef9f7";
+    let nx = ctaX - 30.92;
+    for (const l of ["Journal", "Studio", "Services", "Work"]) {
+      const w = g.measureText(l).width;
+      nx -= w;
+      g.fillText(l, nx, hy);
+      nx -= 30.92;
+    }
 
-    // headline, line by line out of a mask
-    const line = (text, y, delay, fill) => {
+    // headline, line by line out of a mask (Geist Pixel 58 / 1.1)
+    g.globalAlpha = 1;
+    const LH = 63.8;
+    const line = (text, i, delay) => {
       const p = e3((r - delay) / 0.7);
       if (p <= 0) return;
+      const top = 133 + i * LH;
       g.save();
-      g.beginPath(); g.rect(60, y - 92, 720, 112); g.clip();
-      g.font = `700 86px ${SANS}`; g.fillStyle = fill;
-      g.fillText(text, 70, y + (1 - p) * 100);
+      g.beginPath(); g.rect(30, top - 6, 760, LH + 8); g.clip();
+      g.font = `400 58px ${PIXEL}`; track("-2.32px"); g.fillStyle = "#efefef";
+      g.fillText(text, 40, top + LH / 2 + (1 - p) * LH);
       g.restore();
     };
-    line("Websites that", 300, 0.15, "#ffffff");
-    const grad = g.createLinearGradient(70, 0, 640, 0);
-    grad.addColorStop(0, "#6f78ff"); grad.addColorStop(1, "#1bdbce");
-    line("hold attention.", 396, 0.27, grad);
-    const sub = e3((r - 0.5) / 0.6);
-    g.globalAlpha = sub;
-    g.font = `400 24px ${SANS}`; g.fillStyle = "#8f8fae";
-    g.fillText("Fast, 3D-rich sites for brands that refuse", 72, 470 + (1 - sub) * 20);
-    g.fillText("to look ordinary.", 72, 504 + (1 - sub) * 20);
-    pill(72, 548 + (1 - sub) * 20, 196, 58, "#2929fd");
-    pill(284, 548 + (1 - sub) * 20, 186, 58, null, "rgba(255,255,255,0.35)");
-    g.fillStyle = "#fff"; g.font = `600 20px ${SANS}`;
-    g.fillText("View work  →", 104, 584 + (1 - sub) * 20);
-    g.fillText("Book a call", 326, 584 + (1 - sub) * 20);
-    // stat chips
-    g.font = `500 17px "JetBrains Mono", Jetbrainsmono, ui-monospace, monospace`;
-    [["98", "PERFORMANCE"], ["0.8s", "LCP"], ["60fps", "WEBGL"]].forEach(([a, b], i) => {
-      const x = 72 + i * 200, y = 690;
-      g.fillStyle = "#1bdbce"; g.fillRect(x, y - 12, 8, 8);
-      g.fillStyle = "#ffffff"; g.fillText(a, x + 18, y - 2);
-      g.fillStyle = "#6e6e8c"; g.fillText(b, x + 18 + g.measureText(a + " ").width, y - 2);
-    });
-    g.globalAlpha = 1;
+    line("Give Them a Reason", 0, 0.15);
+    line("to Look Twice", 1, 0.27);
 
-    // cursor
+    const sub = e3((r - 0.5) / 0.6), dy = (1 - sub) * 16;
+    g.globalAlpha = sub;
+    g.font = `500 18px ${SANS}`; track("-0.36px"); g.fillStyle = "#d8e7ed";
+    const subTop = 133 + 2 * LH + 12;
+    g.fillText("We design and build fast websites with 3D that", 40, subTop + 12.6 + dy);
+    g.fillText("brings your brand to life.", 40, subTop + 12.6 + 25.2 + dy);
+
+    // actions
+    const ay = subTop + 50.4 + 35.337 + dy, ah = 36;
+    g.font = `500 11px ${MONO}`; track("-0.11px");
+    const heroW = 20 + g.measureText("START A PROJECT").width + 12 + 11.289 + 20;
+    const overHero = fx > 40 && fx < 40 + heroW && fy > ay && fy < ay + ah;
+    hov.hero += ((overHero ? 1 : 0) - hov.hero) * 0.25;
+    g.fillStyle = hov.hero > 0.5 ? "#ffffff" : "#2929fd";
+    g.beginPath(); g.roundRect(40, ay, heroW, ah, 2); g.fill();
+    g.fillStyle = hov.hero > 0.5 ? "#2929fd" : "#ffffff";
+    g.fillText("START A PROJECT", 60, ay + ah / 2);
+    if (ready(arrow)) {
+      const ax = 40 + heroW - 20 - 11.289, nudge = hov.hero * 3;
+      g.save();
+      g.translate(ax + 11.289 + nudge, ay + ah / 2 - 5.645);
+      g.scale(-1, 1); // Figma: rotate 180° + flip Y = mirrored, pointing right
+      g.drawImage(hov.hero > 0.5 && arrowBlue ? arrowBlue : arrow, 0, 0, 11.289, 11.2895);
+      g.restore();
+    }
+    g.font = `700 11px ${MONO}`;
+    const callX = 40 + heroW + 12, callW = 16 + g.measureText("BOOK A CALL").width + 14;
+    const overCall = fx > callX && fx < callX + callW && fy > ay && fy < ay + ah;
+    hov.call += ((overCall ? 1 : 0) - hov.call) * 0.25;
+    if (hov.call > 0.5) { g.fillStyle = "#ffffff"; g.beginPath(); g.roundRect(callX, ay, callW, ah, 2); g.fill(); }
+    g.strokeStyle = "#929c9c"; g.lineWidth = 0.5;
+    g.beginPath(); g.roundRect(callX + 0.25, ay + 0.25, callW - 0.5, ah - 0.5, 2); g.stroke();
+    g.fillStyle = hov.call > 0.5 ? "#080e16" : "#ffffff";
+    g.fillText("BOOK A CALL", callX + 16, ay + ah / 2);
+    hover = Math.max(hov.nav, hov.hero, hov.call);
+
+    // performance metrics
+    g.globalAlpha = e3((r - 0.8) / 0.6);
+    g.font = `400 16px ${MONO}`; track("0px");
+    let mxp = 45;
+    const my0 = 856 + 26.503 / 2;
+    for (const m of ["96 PERFORMANCE", "0.8s LCP", "60fps SCROLL"]) {
+      g.fillStyle = "#69d3c8"; g.fillRect(mxp, my0 - 3, 6, 6);
+      g.fillStyle = "#c5dddd"; g.fillText(m, mxp + 6 + 11.043, my0);
+      mxp += 6 + 11.043 + g.measureText(m).width + 44.172;
+    }
+    g.globalAlpha = 1;
+    track("0px");
+
+    // cursor (canvas px)
+    g.setTransform(Q, 0, 0, Q, 0, 0);
     const ring = 18 + hover * 12;
     g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 2;
     g.beginPath(); g.arc(cx, cy, ring, 0, Math.PI * 2); g.stroke();

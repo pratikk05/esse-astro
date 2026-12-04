@@ -10,6 +10,7 @@ const members = [{ name: "Pratik Naik" }, { name: "Sourabh Mayekar" }];
 ---
 
 <section id="team" class="team-section section-pixel" aria-label="Our team">
+  <div class="white-fade tm-fade-top" aria-hidden="true"></div>
   <div class="tm-canvas" data-team-canvas>
     <header class="tm-heading">
       <p class="tm-eyebrow">OUR TEAM</p>
@@ -45,9 +46,10 @@ const members = [{ name: "Pratik Naik" }, { name: "Sourabh Mayekar" }];
   .team-section{position:relative;min-height:100svh;height:max(100svh,62.5vw);overflow:hidden}
   .team-section .tm-canvas{font-family:var(--font-secondary);color:#000203;transform:scale(var(--team-scale,1))}
   .team-section .white-fade{z-index:2;pointer-events:none}
+  .team-section .white-fade.tm-fade-top{z-index:auto}
   /* phones: the grid's own bottom fade (.tm-canvas:after, behind the copy) is enough — the section-level
      fade sits above the content and would wash out the last lines of the copy */
-  @media(max-width:767px){.team-section{height:auto;min-height:0}.team-section .white-fade{display:none}}
+  @media(max-width:767px){.team-section{height:auto;min-height:0}.team-section .white-fade.is-bottom{display:none}}
 .team-section .tm-canvas{position:relative;width:1440px;height:900px;transform-origin:top left;background:transparent}
 .team-section .tm-heading{position:absolute;left:32.55px;top:307.69px;width:440px;padding:40px;background:#fff}
 .team-section .tm-eyebrow{display:flex;gap:8px;align-items:center;font:600 12px/1 var(--font-tertiary);letter-spacing:-.12px;color:#586464;margin:0 0 16px}

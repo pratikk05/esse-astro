@@ -23,12 +23,14 @@ const budgets = [
   { value: "25k-plus", label: "$25,000+" },
   { value: "unsure", label: "Not sure yet" },
 ];
-const services = [
-  ["Brand Strategy", "Brand Identity", "User Experience Design"],
-  ["Web Development", "eCommerce", "Web & Mobile Applications"],
-];
+// The same services (and order) as the home page's Services section (uniflow-services/data.js), split
+// into two columns: first half left, second half right.
+const serviceTitles = homeServices.map((s) => s.title);
+const half = Math.ceil(serviceTitles.length / 2);
+const services = [serviceTitles.slice(0, half), serviceTitles.slice(half)];
 const slug = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 import PixelArrow from "../components/ui/PixelArrow.astro";
+import { services as homeServices } from "../scripts/modules/uniflow-services/data.js";
 ---
 
 <Layout title="Contact — Uniflow">
@@ -120,7 +122,7 @@ import PixelArrow from "../components/ui/PixelArrow.astro";
               </button>
               <p class="contact-required text-10">* REQUIRED FIELDS</p>
             </div>
-            <p class="contact-consent para-14 is-wide">By sending this form, you agree to us using your details to reply, as described in our <a href="/privacy">Privacy Policy</a>.</p>
+            <p class="contact-consent para-14 is-wide">By sending this form, you agree to us using your details to reply, as described in our <a class="link-draw" href="/privacy">Privacy Policy</a>.</p>
             <p class="contact-status para-14 is-wide" role="status" aria-live="polite" data-status></p>
           </form>
         </div>
@@ -444,8 +446,6 @@ import PixelArrow from "../components/ui/PixelArrow.astro";
     }
     .contact-consent a {
       color: inherit;
-      text-decoration: underline;
-      text-underline-offset: 3px;
     }
     .contact-consent a:hover {
       color: var(--color-white);

@@ -7,6 +7,7 @@
  */
 import RollText from "../ui/RollText.astro";
 import { JOURNAL_PAGES } from "../../data/journal";
+import PixelArrow from "../ui/PixelArrow.astro";
 import IconInstagram from "../../assets/svg/footer-instagram.svg";
 import IconX from "../../assets/svg/footer-x.svg";
 import IconLinkedin from "../../assets/svg/footer-linkedin.svg";
@@ -29,6 +30,7 @@ const navLinks = [
 const legalLinks = [
   { label: "TERMS & CONDITIONS", href: "/terms" },
   { label: "PRIVACY POLICY", href: "/privacy" },
+  { label: "COOKIE SETTINGS", href: "#cookie-settings", cookie: true }, // reopens the cookie card (CookieBanner.astro)
 ];
 const socials = [
   { label: "Instagram", href: "#", Icon: IconInstagram, framed: true },
@@ -52,7 +54,10 @@ const socials = [
           <div class="footer-fields">
             <label class="sr-only" for="footer-email">Email address</label>
             <input id="footer-email" class="footer-input para-14" type="email" name="email" placeholder="Your email" autocomplete="email" required />
-            <button class="footer-submit text-11 font-bold" type="submit">SUBSCRIBE</button>
+            <button class="project-cta footer-submit" type="submit" data-theme="dark">
+              <span class="project-cta-icon" aria-hidden="true"><PixelArrow /></span>
+              <span class="project-cta-label text-11 font-bold">SUBSCRIBE</span>
+            </button>
           </div>
           <p class="footer-news-status text-11" role="status" aria-live="polite" data-footer-status>ONE USEFUL EMAIL WHEN WE PUBLISH. UNSUBSCRIBE ANYTIME.</p>
         </form>
@@ -82,7 +87,7 @@ const socials = [
         <div class="footer-legal">
           <p class="footer-label text-12">LEGAL</p>
           <ul class="footer-legal-list text-12">
-            {legalLinks.map(({ label, href }) => <li><a class="footer-link" href={href}><RollText text={label} /></a></li>)}
+            {legalLinks.map(({ label, href, cookie }) => <li><a class="footer-link" href={href} data-cookie-settings={cookie ? "" : undefined}><RollText text={label} /></a></li>)}
           </ul>
         </div>
 
@@ -178,18 +183,13 @@ const socials = [
     }
     .footer-input::placeholder { color: var(--color-grey-30); opacity: 1; }
     .footer-input:focus-visible { outline: 1px solid var(--color-focus); outline-offset: 0; }
+    /* the site's standard button (.project-cta, dark theme), full width under the email field */
     .footer-submit {
       width: 100%;
-      height: 40px;
-      border: 0;
-      border-radius: var(--radius-xs);
-      background: var(--color-white);
-      color: var(--color-black);
+      background: transparent;
+      font: inherit;
       cursor: pointer;
-      transition: background var(--duration-fast) var(--ease-esse);
     }
-    .footer-submit:hover { background: var(--color-grey-10); }
-    .footer-submit:focus-visible { outline: 2px solid var(--color-white); outline-offset: 3px; }
 
     .site-footer li { margin: 0; }
     .footer-label { color: var(--color-grey-60); }
@@ -285,9 +285,7 @@ const socials = [
       .footer-news-title { max-width: none; text-align: left; text-wrap: wrap; }
       .footer-news-status { text-align: left; }
       .footer-fields { gap: 6px; }
-      .footer-input,
-      .footer-submit { height: 41px; }
-      .footer-submit { height: 40px; }
+      .footer-input { height: 41px; }
 
       .footer-enquiry { grid-area: enq; align-items: flex-start; text-align: left; gap: 1.25rem; margin: 0; }
       .footer-nav { grid-area: nav; align-items: flex-start; text-align: left; gap: 1.25rem; margin: 0; }
