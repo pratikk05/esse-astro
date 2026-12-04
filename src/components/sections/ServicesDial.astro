@@ -10,7 +10,7 @@
  * Data: the same `services` as the Services section (scripts/modules/uniflow-services/data.js).
  * Icons: src/data/service-icons.ts. Motion: scripts/modules/services-dial.js (lazy-loaded by main.js).
  *
- * Exit: the white Tools section slides over it with a pixel edge while this sinks back
+ * Exit: the white Tools section slides over it (plain edge) while this sinks back
  * (data-overlap-under → scripts/modules/section-overlap.js).
  *
  * UNDO: delete <ServicesDial /> and its import in src/pages/index.astro, this file, service-icons.ts,
@@ -54,10 +54,10 @@ const lit = (rows: string[]) =>
 const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel grid behind the icons
 ---
 
-<section id="services" class="sd" aria-labelledby="sd-heading" data-services-dial data-overlap-under>
+<section id="services" class="sd" aria-labelledby="sd-heading" data-services-dial data-overlap-under="edge-less">
   <!-- Same drifting dot-particle field as the footer (scripts/modules/pixel-background.js), kept to one
        screen-high canvas that stays in view while the section scrolls; clicks ripple it -->
-  <div class="sd-pattern" aria-hidden="true">
+  <div class="sd-pattern" aria-hidden="true" data-overlap-skip>
     <div class="sd-pattern-view"><div class="bayer-dither-bg" data-ripples="1" data-shape="dot" data-pixel-size="3"></div></div>
   </div>
   <header class="sd-intro container">

@@ -3,6 +3,7 @@
 //    (scale down, drift up, dim, blur) while the next section slides over it.
 //  • [data-overlap-over]: rides above with a dithered pixel edge in its own colour that
 //    fills in as it covers the section underneath (same look as About → Stats).
+//    data-overlap-under="edge-less": the same sink-back, but the incoming section has a plain straight edge.
 // Reduced motion: nothing here runs; sections simply scroll.
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -79,8 +80,10 @@ function initPair(under) {
   // Hero ("plain"): nothing on the section is transformed or filtered (any filter on the copy makes Chrome
   // composite it translucent over the WebGL gradient). The copy blurs via stacked text-shadows
   // (--overlap-blur) while its sharp core fades (--overlap-core), staying white; the background stays sharp.
-  const inner = plain ? [] : [...under.children];
-  const edge = plain ? null : pixelEdge(over);
+  // [data-overlap-skip] children stay put (e.g. a live WebGL particle layer: blurring it every frame is costly)
+  const inner = plain ? [] : [...under.children].filter((el) => !el.hasAttribute("data-overlap-skip"));
+  // ="edge-less": same sink-back + blur, but the next section slides over with a plain straight top (no pixel edge)
+  const edge = plain || under.dataset.overlapUnder === "edge-less" ? null : pixelEdge(over);
 
   // Pin the outgoing section for one viewport; the next one slides over it.
   const tl = gsap.timeline({

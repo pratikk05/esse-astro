@@ -322,12 +322,6 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
       overflow: clip;
       background: var(--color-white);
     }
-    /* When it slides over the black services section (section-overlap.js), let its pixel edge show
-       above the top while still clipping the sides and bottom */
-    .tl:global(.overlap-over) {
-      overflow: visible;
-      clip-path: inset(-45svh 0 0 0);
-    }
     .tl-grid {
       position: absolute;
       left: 0;
