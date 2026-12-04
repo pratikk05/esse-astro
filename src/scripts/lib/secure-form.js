@@ -3,7 +3,9 @@
 //  • Cloudflare Turnstile loads only once someone starts using a form (no cost on page load) and stays
 //    invisible for real visitors; it only shows a checkbox if Cloudflare is unsure.
 //  • Each form carries a hidden honeypot field and the time since it was first touched.
-const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? "1x00000000000000000000AA" : ""); // dev: Cloudflare's always-pass test key
+// Public site key (safe in the browser). Dev uses Cloudflare's always-pass test key; the matching secret is
+// TURNSTILE_SECRET_KEY on the Worker.
+const SITE_KEY = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? "1x00000000000000000000AA" : "0x4AAAAAAGf-DPPfJ7WEFEFb");
 const SCRIPT = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
 let loader = null;
@@ -92,5 +94,5 @@ export function failureMessage(status) {
   if (status === 429) return "Too many attempts. Please try again in a few minutes.";
   if (status === 403) return "We couldn't verify the request. Please refresh the page and try again.";
   if (status === 400) return "Please check the highlighted fields.";
-  return "Something went wrong sending this. Please try again, or email us directly.";
+  return "Something went wrong sending this. Please try again.";
 }

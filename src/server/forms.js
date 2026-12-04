@@ -12,7 +12,7 @@
 // …and only then is it sent to HubSpot's *secure* form-submission endpoint.
 //
 // Environment (Cloudflare → Workers & Pages → esse-astro → Settings → Variables and Secrets):
-//   HUBSPOT_PORTAL_ID, HUBSPOT_PRIVATE_APP_TOKEN (secret), HUBSPOT_CONTACT_FORM_ID,
+//   HUBSPOT_PORTAL_ID, HUBSPOT_REGION (e.g. "na2"), HUBSPOT_CONTACT_FORM_ID, HUBSPOT_PRIVATE_APP_TOKEN (optional),
 //   HUBSPOT_NEWSLETTER_FORM_ID, TURNSTILE_SECRET_KEY (secret), ALLOWED_ORIGINS (comma list, optional)
 import { budgets, slug } from "../data/contact-options.js";
 import { services } from "../scripts/modules/uniflow-services/data.js";
@@ -131,14 +131,21 @@ function hubspotFields(form, d) {
   ];
 }
 
+// With a private-app token: HubSpot's authenticated "secure" endpoint. Without one: the standard endpoint
+// (portal + form IDs only, which never leave the server, so the browser can't reach HubSpot directly).
 async function sendToHubSpot(env, form, data, context) {
   const formId = form === "newsletter" ? env.HUBSPOT_NEWSLETTER_FORM_ID : env.HUBSPOT_CONTACT_FORM_ID;
-  if (!env.HUBSPOT_PORTAL_ID || !env.HUBSPOT_PRIVATE_APP_TOKEN || !formId) return { ok: false, status: 503 };
-  const url = `https://api.hsforms.com/submissions/v3/integration/secure/submit/${encodeURIComponent(env.HUBSPOT_PORTAL_ID)}/${encodeURIComponent(formId)}`;
+  if (!env.HUBSPOT_PORTAL_ID || !formId) return { ok: false, status: 503 };
+  const token = env.HUBSPOT_PRIVATE_APP_TOKEN;
+  const ids = `${encodeURIComponent(env.HUBSPOT_PORTAL_ID)}/${encodeURIComponent(formId)}`;
+  // HubSpot data-hosting region ("na2", "eu1", …; empty = na1) picks the API host
+  const region = String(env.HUBSPOT_REGION || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const host = region && region !== "na1" ? `api-${region}.hsforms.com` : "api.hsforms.com";
+  const url = `https://${host}/submissions/v3/integration/${token ? "secure/submit" : "submit"}/${ids}`;
   try {
     const r = await fetch(url, {
       method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${env.HUBSPOT_PRIVATE_APP_TOKEN}` },
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({ submittedAt: Date.now(), fields: hubspotFields(form, data), context }),
     });
     if (!r.ok) console.error("[forms] HubSpot rejected the submission", r.status, (await r.text()).slice(0, 300));
