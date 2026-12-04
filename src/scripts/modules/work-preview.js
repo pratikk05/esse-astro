@@ -12,6 +12,10 @@ function initPreview(preview) {
   const screen = preview.querySelector("[data-work-preview-screen]");
   const section = preview.closest("section");
   const cards = [...section.querySelectorAll("[data-work-card]")];
+  // Live at the top level: the section's overlap animation (section-overlap.js) puts transforms/filters
+  // on its children, which would make this position:fixed window position relative to them instead of
+  // the screen, so it stops following the cursor. Moved out, it always tracks the pointer exactly.
+  document.body.append(preview);
 
   // The anchor (zero-size) trails the cursor; label + window are offset from it in CSS,
   // so the window hangs below-right of the pointer instead of covering it.
