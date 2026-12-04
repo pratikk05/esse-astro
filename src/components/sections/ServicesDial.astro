@@ -25,7 +25,9 @@ const total = num(services.length - 1);
 
 // dot-matrix icon → SVG circles on a 6px pitch (96×96)
 const dots = (rows: string[]) =>
-  rows.flatMap((row, r) => [...row].map((ch, c) => ({ x: c * 6 + 3, y: r * 6 + 3, on: ch === "#" })));
+  rows.flatMap((row, r) =>
+    [...row].map((ch, c) => ({ x: c * 6 + 3, y: r * 6 + 3, on: ch === "#" })),
+  );
 
 // 120 ticks around the dial, a longer one every 10
 const C = 160;
@@ -44,81 +46,146 @@ const ticks = Array.from({ length: 120 }, (_, i) => {
 // dot-matrix icons are drawn with square pixels: lit 4.2px, faint 1.8px, on a 6px pitch
 const px = (d: { x: number; y: number; on: boolean }) => {
   const s = d.on ? 4.2 : 1.8;
-  return { x: d.x - s / 2, y: d.y - s / 2, width: s, height: s, class: d.on ? "on" : "off" };
+  return {
+    x: d.x - s / 2,
+    y: d.y - s / 2,
+    width: s,
+    height: s,
+    class: d.on ? "on" : "off",
+  };
 };
 // Icon swap (as on unitedcarriers.com): each lit pixel animates on its own delay from a repeating
 // 15-step pattern, so an icon dissolves and re-forms pixel by pixel instead of cross-fading.
-const DELAYS = [0.22, 0.07, 0.28, 0.12, 0.36, 0.02, 0.19, 0.42, 0.1, 0.24, 0.05, 0.32, 0.15, 0, 0.3];
+const DELAYS = [
+  0.22, 0.07, 0.28, 0.12, 0.36, 0.02, 0.19, 0.42, 0.1, 0.24, 0.05, 0.32, 0.15,
+  0, 0.3,
+];
 const lit = (rows: string[]) =>
-  dots(rows).filter((d) => d.on).map((d, k) => ({ ...px(d), style: `--delay:${DELAYS[(k + 1) % 15]}s` }));
+  dots(rows)
+    .filter((d) => d.on)
+    .map((d, k) => ({ ...px(d), style: `--delay:${DELAYS[(k + 1) % 15]}s` }));
 const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel grid behind the icons
 ---
 
-<section id="services" class="sd" aria-labelledby="sd-heading" data-services-dial data-overlap-under="edge-less">
+<section
+  id="services"
+  class="sd"
+  aria-labelledby="sd-heading"
+  data-services-dial
+  data-overlap-under="edge-less"
+>
   <!-- Same drifting dot-particle field as the footer (scripts/modules/pixel-background.js), kept to one
        screen-high canvas that stays in view while the section scrolls; clicks ripple it -->
   <div class="sd-pattern" aria-hidden="true" data-overlap-skip>
-    <div class="sd-pattern-view"><div class="bayer-dither-bg" data-ripples="1" data-shape="dot" data-pixel-size="3"></div></div>
+    <div class="sd-pattern-view">
+      <div
+        class="bayer-dither-bg"
+        data-ripples="1"
+        data-shape="dot"
+        data-pixel-size="3"
+      ></div>
+    </div>
   </div>
   <header class="sd-intro container">
     <div class="sd-intro-side">
-      <div data-fade><Tag label="WHAT WE DO" tone="light" /></div>
-      <p class="sd-intro-copy para-16" data-fade="1">Seven services, one team. Start with what you need today and add the rest as you grow, without changing who you work with.</p>
+      <p class="sd-intro-copy para-16" data-fade="1">
+        Seven services, one team. Add more as you grow.
+      </p>
     </div>
-    <h2 id="sd-heading" class="sd-intro-title heading-64" data-split>Everything Your <br />Website Needs, <br /><span class="sd-muted">Under One Roof</span></h2>
+    <h2 id="sd-heading" class="sd-intro-title heading-48" data-split>
+      Everything Your <br />
+      Website Needs, <br />
+      <span class="sd-muted">Under One Roof</span>
+    </h2>
   </header>
-  <div class="container"><div class="sd-rule" data-sd-rule></div></div>
+  <div class="container">
+    <div class="sd-rule" data-sd-rule></div>
+  </div>
 
   <div class="sd-grid container">
     <div class="sd-label">
-      <div class="sd-sticky sd-sticky-label"><Tag label="OUR SERVICES" tone="light" /></div>
+      <div class="sd-sticky sd-sticky-label">
+        <Tag label="OUR SERVICES" tone="light" />
+      </div>
     </div>
 
     <div class="sd-dial-col" aria-hidden="true">
       <div class="sd-sticky sd-dial" data-sd-dial>
         <svg class="sd-ring" viewBox="0 0 320 320" width="320" height="320">
           <circle cx={C} cy={C} r="132" class="sd-ring-line" pathLength="1" />
-          <g class="sd-ticks sd-ticks-base">{ticks.map((t) => <line {...t} />)}</g>
-          <g class="sd-ticks sd-ticks-on">{ticks.map((t) => <line {...t} />)}</g>
+          <g class="sd-ticks sd-ticks-base">
+            {ticks.map((t) => (
+              <line {...t} />
+            ))}
+          </g>
+          <g class="sd-ticks sd-ticks-on">
+            {ticks.map((t) => (
+              <line {...t} />
+            ))}
+          </g>
         </svg>
         <div class="sd-icons" data-sd-icons>
-          <svg class="sd-icon sd-icon-grid" viewBox="0 0 96 96" width="112" height="112">
-            {grid.map((d) => <rect {...d} />)}
+          <svg
+            class="sd-icon sd-icon-grid"
+            viewBox="0 0 96 96"
+            width="112"
+            height="112"
+          >
+            {grid.map((d) => (
+              <rect {...d} />
+            ))}
           </svg>
-          {
-            services.map((s, i) => (
-              <svg class="sd-icon sd-icon-lit" viewBox="0 0 96 96" width="112" height="112" data-sd-icon={i}>
-                {lit(serviceIcons[s.model] ?? []).map((d) => <rect {...d} />)}
-              </svg>
-            ))
-          }
+          {services.map((s, i) => (
+            <svg
+              class="sd-icon sd-icon-lit"
+              viewBox="0 0 96 96"
+              width="112"
+              height="112"
+              data-sd-icon={i}
+            >
+              {lit(serviceIcons[s.model] ?? []).map((d) => (
+                <rect {...d} />
+              ))}
+            </svg>
+          ))}
         </div>
-        <p class="sd-counter text-12"><span data-sd-current>01</span><span class="sd-total"> / {total}</span></p>
+        <p class="sd-counter text-12">
+          <span data-sd-current>01</span>
+          <span class="sd-total"> / {total}</span>
+        </p>
       </div>
     </div>
 
     <ol class="sd-list" role="list">
-      {
-        services.map((s, i) => (
-          <li class="sd-item" data-sd-item={i}>
-            <svg class="sd-item-icon" viewBox="0 0 96 96" width="64" height="64" aria-hidden="true">
-              {dots(serviceIcons[s.model] ?? []).map((d) => (
-                <rect {...px(d)} />
+      {services.map((s, i) => (
+        <li class="sd-item" data-sd-item={i}>
+          <svg
+            class="sd-item-icon"
+            viewBox="0 0 96 96"
+            width="64"
+            height="64"
+            aria-hidden="true"
+          >
+            {dots(serviceIcons[s.model] ?? []).map((d) => (
+              <rect {...px(d)} />
+            ))}
+          </svg>
+          <div class="sd-head">
+            <span class="sd-num text-12">[{num(i)}]</span>
+            <h3 class="sd-title heading-48">{s.title}</h3>
+          </div>
+          <div class="sd-body">
+            <p class="sd-desc para-16" data-sd-words>
+              {s.description}
+            </p>
+            <ul class="sd-tags" aria-label="Includes">
+              {s.tags.map((t) => (
+                <li class="sd-tag text-11">{t}</li>
               ))}
-            </svg>
-            <div class="sd-head">
-              <span class="sd-num text-12">[{num(i)}]</span>
-              <h3 class="sd-title heading-48">{s.title}</h3>
-            </div>
-            <div class="sd-body">
-              <p class="sd-desc para-16" data-sd-words>{s.description}</p>
-              <ul class="sd-tags" aria-label="Includes">
-                {s.tags.map((t) => <li class="sd-tag text-11">{t}</li>)}
-              </ul>
-            </div>
-          </li>
-        ))
-      }
+            </ul>
+          </div>
+        </li>
+      ))}
     </ol>
   </div>
 </section>
@@ -130,10 +197,27 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       background: var(--color-grey-100);
       color: var(--color-white);
     }
-    .sd-pattern { position: absolute; inset: 0; z-index: 0; opacity: 0.16; pointer-events: none; } /* very subtle */
-    .sd-pattern-view { position: sticky; top: 0; height: 100svh; }
-    .sd-pattern :global(.bayer-dither-bg) { pointer-events: none; }
-    .sd-intro, .sd-rule, .sd-grid { position: relative; z-index: 1; }
+    .sd-pattern {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      opacity: 0.25;
+      pointer-events: none;
+    } /* very subtle */
+    .sd-pattern-view {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+    }
+    .sd-pattern :global(.bayer-dither-bg) {
+      pointer-events: none;
+    }
+    .sd-intro,
+    .sd-rule,
+    .sd-grid {
+      position: relative;
+      z-index: 1;
+    }
     /* ---- intro: tag + copy on the left, big heading on the right, then a hairline that draws across ---- */
     .sd-intro {
       display: grid;
@@ -143,10 +227,23 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       padding-top: 10rem;
       padding-bottom: 4rem;
     }
-    .sd-intro-side { grid-column: 1 / span 5; display: flex; flex-direction: column; gap: 1.5rem; }
-    .sd-intro-copy { max-width: 26rem; color: rgb(255 255 255 / 0.62); }
-    .sd-intro-title { grid-column: 7 / -1; color: var(--color-white); }
-    .sd-muted { color: rgb(255 255 255 / 0.4); }
+    .sd-intro-side {
+      grid-column: 1 / span 5;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+    .sd-intro-copy {
+      max-width: 26rem;
+      color: rgb(255 255 255 / 0.62);
+    }
+    .sd-intro-title {
+      grid-column: 7 / -1;
+      color: var(--color-white);
+    }
+    .sd-muted {
+      color: rgb(255 255 255 / 0.4);
+    }
     .sd-rule {
       height: 1px;
       background: rgb(255 255 255 / 0.14);
@@ -158,19 +255,28 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: 1.5rem;
     }
-    .sd-label { grid-column: 1 / span 2; }
-    .sd-dial-col { grid-column: 3 / span 3; }
+    .sd-label {
+      grid-column: 1 / span 2;
+    }
+    .sd-dial-col {
+      grid-column: 3 / span 3;
+    }
     /* bottom padding = half a screen minus half an item, so the last service is centred (and the dial
        still pinned) exactly when the section's end reaches the bottom of the screen — that is when the
        white section starts to slide over (section-overlap.js) */
-    .sd-list { grid-column: 6 / -1; padding-block: 38svh 19svh; }
+    .sd-list {
+      grid-column: 6 / -1;
+      padding-block: 38svh 19svh;
+    }
     .sd-sticky {
       position: sticky;
       top: 50svh;
       translate: 0 -50%;
     }
     .sd-label,
-    .sd-dial-col { padding-block: 38svh 0; }
+    .sd-dial-col {
+      padding-block: 38svh 0;
+    }
 
     /* ---- dial ---- */
     .sd-dial {
@@ -190,46 +296,117 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
     }
     .sd-ticks-base {
       mask: conic-gradient(#000 calc(var(--tk, 1) * 1turn), transparent 0);
-      -webkit-mask: conic-gradient(#000 calc(var(--tk, 1) * 1turn), transparent 0);
+      -webkit-mask: conic-gradient(
+        #000 calc(var(--tk, 1) * 1turn),
+        transparent 0
+      );
     }
-    .sd.is-ready .sd-dial { --draw: 0; --tk: 0; }
+    .sd.is-ready .sd-dial {
+      --draw: 0;
+      --tk: 0;
+    }
     .sd.is-ready .sd-icons,
-    .sd.is-ready .sd-counter { opacity: 0; }
-    .sd-ring { grid-area: 1 / 1; width: 100%; height: auto; overflow: visible; }
-    .sd-ring-line { fill: none; stroke: rgb(255 255 255 / 0.22); stroke-width: 1; }
-    .sd-ticks line { stroke: rgb(255 255 255 / 0.16); stroke-width: 1.4; stroke-linecap: round; }
-    .sd-ticks-on line { stroke: var(--color-white); }
+    .sd.is-ready .sd-counter {
+      opacity: 0;
+    }
+    .sd-ring {
+      grid-area: 1 / 1;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    .sd-ring-line {
+      fill: none;
+      stroke: rgb(255 255 255 / 0.22);
+      stroke-width: 1;
+    }
+    .sd-ticks line {
+      stroke: rgb(255 255 255 / 0.16);
+      stroke-width: 1.4;
+      stroke-linecap: round;
+    }
+    .sd-ticks-on line {
+      stroke: var(--color-white);
+    }
     .sd-ticks-on {
       /* filled share of the ring: --p (0–1) set by services-dial.js, starting at 12 o'clock */
       mask: conic-gradient(#000 calc(var(--p, 0) * 1turn), transparent 0);
-      -webkit-mask: conic-gradient(#000 calc(var(--p, 0) * 1turn), transparent 0);
+      -webkit-mask: conic-gradient(
+        #000 calc(var(--p, 0) * 1turn),
+        transparent 0
+      );
     }
-    .sd-icons { grid-area: 1 / 1; display: grid; place-items: center; }
-    .sd-icon { grid-area: 1 / 1; width: 7rem; height: 7rem; overflow: visible; }
-    .sd-icon-grid .off, .sd-item-icon .off { fill: rgb(255 255 255 / 0.12); }
-    .sd-item-icon .on { fill: var(--color-white); }
+    .sd-icons {
+      grid-area: 1 / 1;
+      display: grid;
+      place-items: center;
+    }
+    .sd-icon {
+      grid-area: 1 / 1;
+      width: 7rem;
+      height: 7rem;
+      overflow: visible;
+    }
+    .sd-icon-grid .off,
+    .sd-item-icon .off {
+      fill: rgb(255 255 255 / 0.12);
+    }
+    .sd-item-icon .on {
+      fill: var(--color-white);
+    }
     /* Each lit pixel: dim + small at rest; in = dip, then grow to full white; out = pop, then shrink back
        to dim. Only the active icon and the one leaving are shown, so they dissolve into each other. */
-    .sd-icon-lit { opacity: 0; color: #373737; }
-    .sd-icon-lit:is(.is-active, .is-leaving) { opacity: 1; }
+    .sd-icon-lit {
+      opacity: 0;
+      color: #373737;
+    }
+    .sd-icon-lit:is(.is-active, .is-leaving) {
+      opacity: 1;
+    }
     .sd-icon-lit rect {
       fill: currentColor;
       transform-box: fill-box;
       transform-origin: center;
-      animation: sd-px-out 0.5s cubic-bezier(0.445, 0.05, 0.55, 0.95) var(--delay, 0s) both;
+      animation: sd-px-out 0.5s cubic-bezier(0.445, 0.05, 0.55, 0.95)
+        var(--delay, 0s) both;
     }
-    .sd-icon-lit.is-active rect { animation-name: sd-px-in; }
-    .sd-icon-lit.is-leaving { z-index: 1; }
+    .sd-icon-lit.is-active rect {
+      animation-name: sd-px-in;
+    }
+    .sd-icon-lit.is-leaving {
+      z-index: 1;
+    }
     @keyframes sd-px-in {
-      0% { transform: scale(0.5); color: #373737; }
-      20% { transform: scale(0.35); color: #373737; }
-      60% { transform: scale(0.8); color: var(--color-white); }
-      100% { transform: scale(1); color: var(--color-white); }
+      0% {
+        transform: scale(0.5);
+        color: #373737;
+      }
+      20% {
+        transform: scale(0.35);
+        color: #373737;
+      }
+      60% {
+        transform: scale(0.8);
+        color: var(--color-white);
+      }
+      100% {
+        transform: scale(1);
+        color: var(--color-white);
+      }
     }
     @keyframes sd-px-out {
-      0% { transform: scale(1); color: var(--color-white); }
-      20% { transform: scale(1.2); color: #373737; }
-      100% { transform: scale(0.4); color: #373737; }
+      0% {
+        transform: scale(1);
+        color: var(--color-white);
+      }
+      20% {
+        transform: scale(1.2);
+        color: #373737;
+      }
+      100% {
+        transform: scale(0.4);
+        color: #373737;
+      }
     }
     .sd-counter {
       position: absolute;
@@ -239,28 +416,55 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       color: var(--color-white);
       white-space: nowrap;
     }
-    .sd-total { color: rgb(255 255 255 / 0.45); }
+    .sd-total {
+      color: rgb(255 255 255 / 0.45);
+    }
 
     /* ---- list ---- */
     .sd-item {
       display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); /* wide title column: every title fits in two lines */
+      grid-template-columns: minmax(0, 1.6fr) minmax(
+          0,
+          1fr
+        ); /* wide title column: every title fits in two lines */
       column-gap: 2.5rem;
       align-items: start;
       min-height: 62svh;
       align-content: center;
     }
-    .sd-item-icon { display: none; }
-    .sd-head { display: flex; flex-direction: column; gap: 0.75rem; }
-    .sd-num { color: rgb(255 255 255 / 0.45); }
+    .sd-item-icon {
+      display: none;
+    }
+    .sd-head {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .sd-num {
+      color: rgb(255 255 255 / 0.45);
+    }
     .sd-title {
       color: var(--color-white);
       text-wrap: balance;
       transform-origin: 0 50%;
     }
-    .sd-body { display: flex; flex-direction: column; gap: 1.25rem; padding-top: 2rem; }
-    .sd-desc { color: rgb(255 255 255 / 0.72); }
-    .sd-tags { display: flex; flex-wrap: wrap; gap: 0.375rem; list-style: none; padding: 0; margin: 0; }
+    .sd-body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      padding-top: 2rem;
+    }
+    .sd-desc {
+      color: rgb(255 255 255 / 0.72);
+    }
+    .sd-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.375rem;
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
     .sd-tag {
       padding: 0.375rem 0.5rem;
       border: 0.5px solid rgb(255 255 255 / 0.22);
@@ -270,17 +474,24 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
     }
 
     /* Scroll-driven states (only once the script is running, so nothing is hidden without it) */
-    .sd.is-ready .sd-title { opacity: 0.12; }
+    .sd.is-ready .sd-title {
+      opacity: 0.12;
+    }
     .sd.is-ready .sd-tag,
     .sd.is-ready :global(.sd-word) {
       opacity: 0;
       translate: 0 0.4em;
       filter: blur(3px);
-      transition: opacity 0.35s ease, translate 0.45s var(--ease-esse), filter 0.35s ease;
+      transition:
+        opacity 0.35s ease,
+        translate 0.45s var(--ease-esse),
+        filter 0.35s ease;
       transition-delay: 0s;
     }
     /* .sd-word spans are created by services-dial.js, so they need :global() past Astro's scoping */
-    :global(.sd-word) { display: inline-block; }
+    :global(.sd-word) {
+      display: inline-block;
+    }
     .sd.is-ready .sd-item.is-active .sd-tag,
     .sd.is-ready .sd-item.is-active :global(.sd-word) {
       opacity: 1;
@@ -291,21 +502,63 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
 
     /* ---- phones: stacked list, an icon per service, no dial ---- */
     @media (width < 48rem) {
-      .sd-intro { display: flex; flex-direction: column; align-items: stretch; gap: 1.5rem; padding-top: 5rem; padding-bottom: 2.5rem; }
-      .sd-intro-title { order: -1; }
-      .sd-grid { display: block; padding-block: 3.5rem 5rem; }
-      .sd-label { padding: 0 0 2.5rem; }
-      .sd-sticky { position: static; translate: none; }
-      .sd-dial-col { display: none; }
-      .sd-list { padding: 0; display: grid; gap: 3.5rem; }
-      .sd-item { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
-      .sd-item-icon { display: block; width: 3.5rem; height: 3.5rem; }
-      .sd-body { padding-top: 0; }
-      .sd.is-ready .sd-title { opacity: 1; }
+      .sd-intro {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.5rem;
+        padding-top: 5rem;
+        padding-bottom: 2.5rem;
+      }
+      .sd-intro-title {
+        order: -1;
+      }
+      .sd-grid {
+        display: block;
+        padding-block: 3.5rem 5rem;
+      }
+      .sd-label {
+        padding: 0 0 2.5rem;
+      }
+      .sd-sticky {
+        position: static;
+        translate: none;
+      }
+      .sd-dial-col {
+        display: none;
+      }
+      .sd-list {
+        padding: 0;
+        display: grid;
+        gap: 3.5rem;
+      }
+      .sd-item {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        min-height: 0;
+      }
+      .sd-item-icon {
+        display: block;
+        width: 3.5rem;
+        height: 3.5rem;
+      }
+      .sd-body {
+        padding-top: 0;
+      }
+      .sd.is-ready .sd-title {
+        opacity: 1;
+      }
     }
     @media (prefers-reduced-motion: reduce) {
-      .sd.is-ready :global(.sd-word), .sd.is-ready .sd-tag { transition: none; }
-      .sd-icon-lit rect { animation-duration: 0.01s; animation-delay: 0s; }
+      .sd.is-ready :global(.sd-word),
+      .sd.is-ready .sd-tag {
+        transition: none;
+      }
+      .sd-icon-lit rect {
+        animation-duration: 0.01s;
+        animation-delay: 0s;
+      }
     }
   }
 </style>
