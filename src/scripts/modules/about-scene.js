@@ -110,23 +110,29 @@ function initAboutScene(sceneEl) {
   // the scroll story runs immediately and the sculpture joins when it's ready.
   let gl = null;
   let dissolve = false;
+  // First load: Three.js is the biggest download on the site, so fetch the TV's code quietly in the
+  // background as soon as the intro is done (wherever the visitor is), then build it — on idle, shaders
+  // compiled in the background — once the scene is within two screens. It fades in when ready.
+  let sculptureModule = null;
+  const loadSculpture = () => (sculptureModule ??= import("./about-sculpture.js"));
+  afterIntro(() => (window.requestIdleCallback || setTimeout)(loadSculpture, { timeout: 1500 }));
   const sculptureIO = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     sculptureIO.disconnect();
-    afterIntro(() => import("./about-sculpture.js")
-      // the build is spread over idle time (and its shaders compiled in the background): see createSculpture
+    afterIntro(() => loadSculpture()
       .then(({ createSculpture }) => createSculpture(canvas, token))
       .then((sculpture) => {
         gl = sculpture;
         dissolve = !reduced;
         resize();
         lastP = -1; // force a DOM refresh with the dissolve state
+        requestAnimationFrame(() => canvas.classList.add("is-ready")); // fade in once the first frame is drawn
       })
       .catch((error) => {
         canvas.hidden = true;
         console.error(error);
       }));
-  }, { rootMargin: "150% 0px" }); // not during the initial load at the top; built well before it's reached
+  }, { rootMargin: "200% 0px" }); // built well before it's reached
   sculptureIO.observe(sceneEl);
 
   function resize() {
