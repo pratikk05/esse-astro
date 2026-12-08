@@ -16,7 +16,16 @@ const desktop = matchMedia("(min-width: 48rem)");
 if (root && desktop.matches) {
   const items = [...root.querySelectorAll("[data-sd-item]")];
   const icons = [...root.querySelectorAll("[data-sd-icon]")];
-  const ring = root.querySelector(".sd-ticks-on");
+  // Lit ticks are switched on one by one (not a conic-gradient mask: Chrome leaks thin white seams
+  // along its axes, so stray ticks at 6 and 9 o'clock looked lit).
+  const ringTicks = [...root.querySelectorAll(".sd-ticks-on line")];
+  let litCount = -1;
+  const fillRing = (progress) => {
+    const n = Math.round(progress * ringTicks.length);
+    if (n === litCount) return;
+    litCount = n;
+    ringTicks.forEach((t, i) => t.classList.toggle("is-lit", i < n));
+  };
   const current = root.querySelector("[data-sd-current]");
   const list = root.querySelector(".sd-list");
 
@@ -94,7 +103,7 @@ if (root && desktop.matches) {
     endTrigger: items[last],
     end: "center center",
     onLeaveBack: () => setActive(-1),
-    onUpdate: ({ progress }) => ring?.style.setProperty("--p", progress.toFixed(4)),
+    onUpdate: ({ progress }) => fillRing(progress),
   });
 
   // Entry: the hairline under the intro draws across; as the list arrives the dial's circle line draws

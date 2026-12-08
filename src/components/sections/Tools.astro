@@ -140,7 +140,7 @@ const mark = ["#...#", "#...#", "#...#", "#...#", ".###."];
           const arm = arms[((s.i % n) + n) % n];
           arm.style.visibility = "visible";
           arm.classList.toggle("is-focal", s.angle === 90);
-          arm.style.width = arm.style.height = `${s.size}px`;
+          arm.style.width = arm.style.height = `${s.size / 16}rem`; // rem: grows with large screens
           arm.style.transform = `translate(-50%,-50%) rotate(${s.angle}deg)`;
           (arm.firstElementChild as HTMLElement).style.transform = `rotate(${-s.angle}deg)`;
         }

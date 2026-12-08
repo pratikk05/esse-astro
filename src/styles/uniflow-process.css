@@ -55,8 +55,11 @@
 .item_num { opacity: var(--number-visible, 0); transition: opacity 160ms ease; }
 .process-card-container {
   display: flex; flex-direction: column; gap: 0.75rem; width: 100%; padding-bottom: 0; position: relative;
-  opacity: var(--copy-visible, 0); transition: opacity 160ms ease;
+  opacity: 0; transition: opacity 160ms ease;
+  --sweep-edge: var(--color-accent); /* green leading edge for the line sweep (readable on the blue) */
 }
+/* shown once the circle reaches the card (uniflow-process.js), then the words sweep in */
+.process-card-container.is-shown { opacity: var(--copy-visible, 0); }
 .process_card h2 { position: relative; width: 245px; max-width: 100%; }
 .process_card p { width: 100%; max-width: 30em; color: var(--color-white); }
 .process_cover {
@@ -66,10 +69,6 @@
 .progress_animation { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 #pw-canvas { position: absolute; top: 0; left: 0; display: block; pointer-events: none; }
 
-/* Heading scramble overlay (see uniflow-process.js) */
-.process-heading-final { display: block; }
-.process-heading-scramble { position: absolute; inset: 0; display: block; pointer-events: none; overflow: hidden; }
-.process-heading-scramble[hidden] { display: none; }
 .mobile-title-space { display: none; }
 
 /* ---- Desktop (>= 992): 32px side margins ---- */

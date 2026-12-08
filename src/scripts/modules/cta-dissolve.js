@@ -1,18 +1,27 @@
 import { clamp01 as clamp } from "../lib/math.js";
-// CTA reveal — the same move as About → Stats: the CTA is pinned in place while a white dithered veil
-// (the FAQ's colour) is eaten away from the bottom up, so the blue rises through the pixels.
-// The scene is tucked under the FAQ's bottom half (Cta.astro), so the reveal starts as the FAQ
-// passes the middle of the screen and finishes as it leaves. Reduced motion: no veil (CSS).
-const CELL = 8;
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-const hash = (x) => {
-  const s = Math.sin(x * 127.1) * 43758.5453;
+// CTA reveal — the same pixel takeover as About → Stats (about-dissolve.frag; keep the two in step):
+// the CTA is pinned in place under a white veil (the FAQ's colour) that the blue takes over from the
+// bottom up along an organic noise front — in each 12px box, at its own random moment, a blue pixel
+// appears and grows until it fills the box. The scene is tucked under the FAQ's bottom half
+// (Cta.astro), so the reveal starts as the FAQ passes the middle of the screen and finishes as it
+// leaves. Reduced motion: no veil (CSS).
+const CELL = 12;
+const hash = (x, y) => {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
-const wave = (x) => {
-  const i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
-  return hash(i) * (1 - u) + hash(i + 1) * u;
+const vnoise = (x, y) => {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+  return (a + (b - a) * ux) * (1 - uy) + (c + (d - c) * ux) * uy;
 };
+const fbm = (x, y) => vnoise(x, y) * 0.55 + vnoise(x * 2.03 + 17, y * 2.03 + 17) * 0.3 + vnoise(x * 4.11 + 41, y * 4.11 + 41) * 0.15;
+const smoothstep = (a, b, v) => {
+  const t = clamp((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const NOISE_MAX = 0.45 + 0.12; // most the noise can push a box back from the front
 
 function init(scene) {
   const stage = scene.querySelector(".cta-stage");
@@ -46,27 +55,40 @@ function init(scene) {
     if (Math.abs(p - last) < 0.002) return;
     last = p;
     canvas.style.visibility = p >= 1 ? "hidden" : "";
-    // The white/blue boundary travels from below the bottom edge to above the top edge.
-    const front = 1.35 - p * 1.9;
-    // The button is only disabled while the SOLID part of the veil covers it (that sits ~0.2 above the
-    // dithered front): once that has cleared the button's top edge it is visible — hover + click work,
-    // even with a few loose pixels still drifting over it.
-    stage.classList.toggle("is-veiled", p < 1 && front - 0.2 > actionTop);
+    const front = -0.25 + 2 * p; // same travel as the About shader (mix(-0.25, 1.75, t))
+    // The button is disabled only while the solid veil still covers it; once the front is about to
+    // reach it (a few loose pixels may still drift over it) hover + click work.
+    stage.classList.toggle("is-veiled", p < 1 && front < 1.14 - actionTop);
     if (p >= 1) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
     const cols = Math.ceil(w / CELL), rows = Math.ceil(h / CELL);
-    for (let c = 0; c < cols; c++) {
-      const bump = wave(c * 0.045) * 0.22 + wave(c * 0.13 + 9) * 0.08;
-      for (let r = 0; r < rows; r++) {
-        const y = (r + 0.5) / rows; // 0 top → 1 bottom
-        const density = clamp((front - y - bump + 0.15) * 3);
-        if (density <= BAYER[(r & 3) * 4 + (c & 3)]) continue;
-        const grow = clamp((density - 0.5) / 0.45);
-        const size = grow >= 1 ? CELL : Math.round(3 + (CELL - 3) * grow * grow);
-        const off = Math.floor((CELL - size) / 2);
-        ctx.fillRect(c * CELL + off, r * CELL + off, size, size);
+    for (let r = rows - 1; r >= 0; r--) {
+      const fromBottom = 1 - (r + 0.5) / rows;
+      if (fromBottom > front + 0.3) break; // above this row nothing has been reached yet
+      const solid = fromBottom + NOISE_MAX < front - 0.1; // the whole row is taken
+      if (solid) { ctx.clearRect(0, r * CELL, w, CELL); continue; }
+      for (let c = 0; c < cols; c++) {
+        const field = fromBottom + fbm(c * 0.055, r * 0.055 + p * 1.6) * 0.45 + fbm(c * 0.19 - p * 0.9, r * 0.19) * 0.12;
+        const d = front - field;
+        const density = smoothstep(-0.16, 0.1, d);
+        let g = clamp((density - hash(c + 3.7, r + 3.7) * 0.85) / 0.15);
+        if (g <= 0 && d > -0.3 && hash(c + 91.3, r + 91.3) < 0.025 * smoothstep(-0.3, -0.05, d)) g = 0.35;
+        if (g <= 0) continue;
+        const x = c * CELL, y = r * CELL;
+        if (g >= 0.8) { ctx.clearRect(x, y, CELL, CELL); continue; } // fully taken
+        const k = Math.floor((g / 0.8) * 3); // 0, 1, 2
+        if (density < 0.5) {
+          // out in the white: a blue pixel grows 3 → 5 → 7px (a hole in the veil)
+          const size = 3 + 2 * k, off = Math.floor((CELL - size) / 2);
+          ctx.clearRect(x + off, y + off, size, size);
+        } else {
+          // deep in the blue: the last white boxes shrink away 7 → 5 → 3px
+          const size = 7 - 2 * k, off = Math.floor((CELL - size) / 2);
+          ctx.clearRect(x, y, CELL, CELL);
+          ctx.fillRect(x + off, y + off, size, size);
+        }
       }
     }
   }

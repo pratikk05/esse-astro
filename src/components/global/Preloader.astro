@@ -286,38 +286,40 @@
      * status bar at the bottom — teal live square + "UI IS LOADING" · [ 064 ] counter · pixel progress cells.
      */
     function drawChrome(now: number, percent: number, strength: number) {
-      const mobile = W < 700, pad = mobile ? 16 : 32;
+      // u = rem scale: 1 up to 1440px, then grows with the viewport like the rest of the site (base.css)
+      const u = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+      const mobile = W < 700, pad = (mobile ? 16 : 32) * u;
       ctx.fillStyle = `rgba(255,255,255,${0.07 * strength})`; // --color-line-on-dark
       for (let k = 1; k < 5; k++) ctx.fillRect(Math.round((W * k) / 5), 0, 1, H);
-      const barTop = H - (mobile ? 104 : 88);
+      const barTop = H - (mobile ? 104 : 88) * u;
       ctx.fillRect(0, barTop, W, 1);
 
-      ctx.font = "600 12px Jetbrainsmono, ui-monospace, monospace"; // text-12
-      if ("letterSpacing" in ctx) (ctx as any).letterSpacing = "-0.12px";
+      ctx.font = `600 ${12 * u}px Jetbrainsmono, ui-monospace, monospace`; // text-12
+      if ("letterSpacing" in ctx) (ctx as any).letterSpacing = `${-0.12 * u}px`;
       ctx.textBaseline = "middle";
-      const rowY = barTop + (mobile ? 30 : 36);
+      const rowY = barTop + (mobile ? 30 : 36) * u;
 
       // Left: teal "live" square + soft ping (same as the hero's AVAILABLE square)
-      const sq = 4, sx = pad, sy = Math.round(rowY - sq / 2);
+      const sq = 4 * u, sx = pad, sy = Math.round(rowY - sq / 2);
       const ping = (now % 1600) / 1600;
       ctx.strokeStyle = `rgba(27,219,206,${(1 - ping) * 0.6 * strength})`;
       ctx.lineWidth = 1;
-      const pr = sq / 2 + ping * 7;
+      const pr = sq / 2 + ping * 7 * u;
       ctx.strokeRect(sx + sq / 2 - pr, sy + sq / 2 - pr, pr * 2, pr * 2);
       ctx.fillStyle = `rgba(27,219,206,${strength})`; // --color-accent
       ctx.fillRect(sx, sy, sq, sq);
       ctx.textAlign = "left";
       ctx.fillStyle = `rgba(227,232,232,${strength})`; // grey-10
-      ctx.fillText(percent >= 99.5 ? "UI READY" : "UI IS LOADING", sx + 14, rowY);
+      ctx.fillText(percent >= 99.5 ? "UI READY" : "UI IS LOADING", sx + 14 * u, rowY);
 
       // Centre (desktop) / under the label (mobile): counter
       const counter = `[ ${String(Math.round(percent)).padStart(3, "0")} ]`;
       ctx.fillStyle = `rgba(146,156,156,${strength})`; // grey-40
-      if (mobile) { ctx.textAlign = "left"; ctx.fillText(counter, sx + 14, rowY + 24); }
+      if (mobile) { ctx.textAlign = "left"; ctx.fillText(counter, sx + 14 * u, rowY + 24 * u); }
       else { ctx.textAlign = "center"; ctx.fillText(counter, W / 2, rowY); }
 
       // Right: pixel progress cells
-      const cells = mobile ? 12 : 16, cs = 6, gap = 3, total = cells * cs + (cells - 1) * gap;
+      const cells = mobile ? 12 : 16, cs = 6 * u, gap = 3 * u, total = cells * cs + (cells - 1) * gap;
       const cx0 = W - pad - total, filled = (percent / 100) * cells;
       for (let i = 0; i < cells; i++) {
         const f = clamp01(filled - i);

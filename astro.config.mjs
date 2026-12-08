@@ -43,11 +43,33 @@ const glslMinify = () => ({
   },
 });
 
+/**
+ * Large-screen scaling: every `px` length in a CSS declaration becomes `rem` (16px = 1rem), so it is
+ * identical up to 1440px and, above it, grows with the root font size (see html in base.css) —
+ * the whole layout scales in proportion on big screens. Media/container queries stay in px (they
+ * only live in at-rule params, which this never touches); 0/1px hairlines stay crisp.
+ * The Team section is skipped: its 1440px canvas already scales itself (--team-scale).
+ */
+const pxToRem = () => ({
+  postcssPlugin: 'px-to-rem',
+  /** @param {import('postcss').Declaration} decl */
+  Declaration(decl) {
+    if (!decl.value.includes('px')) return;
+    const rule = /** @type {any} */ (decl.parent);
+    if (rule?.selector && /\.team-section|\.tm-/.test(rule.selector)) return;
+    decl.value = decl.value.replace(/(?<![\w.#-])(-?\d*\.?\d+)px\b/g, (m, n) => {
+      const v = Math.abs(parseFloat(n));
+      return v <= 1 ? m : `${+(parseFloat(n) / 16).toFixed(4)}rem`;
+    });
+  },
+});
+
 // https://astro.build/config
 export default defineConfig({
   integrations: [flowscaleStyleGuide()],
   vite: {
     plugins: [glslMinify(), tailwindcss()],
+    css: { postcss: { plugins: [pxToRem()] } },
     // The Sanity Studio in /studio is a separate app (own deps, ~500MB node_modules): never watch it
     server: { watch: { ignored: ['**/studio/**'] } },
   },

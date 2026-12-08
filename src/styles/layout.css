@@ -241,7 +241,7 @@
   .tr-sweep {
     --bg-progress: 30;
     color: transparent;
-    background-image: linear-gradient(90deg, var(--final) 0%, var(--final) 30%, var(--color-secondary) 40%, transparent 50%, transparent 100%);
+    background-image: linear-gradient(90deg, var(--final) 0%, var(--final) 30%, var(--sweep-edge, var(--color-secondary)) 40%, transparent 50%, transparent 100%);
     background-repeat: no-repeat;
     background-size: calc(var(--lw) * 3.5px) 100%;
     background-position-x: calc(var(--lw) * -2.5px * (100 - var(--bg-progress)) / 100 - var(--wx) * 1px);

@@ -1,4 +1,6 @@
+import gsap from 'gsap';
 import { cappedDpr } from '../lib/particles.js';
+import { splitWords, measureLines } from './text-reveal.js';
 /* Uniflow concept two: circle to the Figma gear; dotted road to solid line.
    Shares the approved card timing and offscreen entrance with concept one. */
 (() => {
@@ -31,36 +33,36 @@ import { cappedDpr } from '../lib/particles.js';
     counter.append(next);
     next.animate([{ transform: 'translateY(110%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 700, delay: 120, easing: EASE_OUT, fill: 'backwards' });
   }
-  const headingReveals=new WeakMap();
-  const scrambleAlphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  // Card copy reveal: each card's heading and paragraph play the site's line colour sweep
+  // (text-reveal.js — here with a green leading edge, readable on the blue) once the circle reaches
+  // that card, one card after another. Scrolling back above a card hides its copy again.
+  const reveals=new WeakMap();
   cards.forEach(card=>{
-    const heading=card.querySelector('h2');
-    const final=document.createElement('span');final.className='process-heading-final';
-    while(heading.firstChild)final.appendChild(heading.firstChild);
-    heading.appendChild(final);
-    const overlay=final.cloneNode(true);overlay.className='process-heading-scramble';overlay.setAttribute('aria-hidden','true');overlay.hidden=true;heading.appendChild(overlay);
-    headingReveals.set(card,{final,overlay,revealed:false,raf:0});
+    const container=card.querySelector('.process-card-container');
+    const parts=[card.querySelector('h2'),card.querySelector('p')].filter(Boolean).map(el=>({el,words:splitWords(el)}));
+    reveals.set(card,{container,parts,shown:false,tween:null});
   });
-  function revealHeading(card,visible){
-    const state=headingReveals.get(card);
-    if(!visible){cancelAnimationFrame(state.raf);state.raf=0;state.revealed=false;state.final.style.opacity='';state.overlay.hidden=true;return;}
-    if(state.revealed)return;state.revealed=true;
-    if(reduced.matches)return;
-    state.overlay.innerHTML=state.final.innerHTML;
-    const walker=document.createTreeWalker(state.overlay,NodeFilter.SHOW_TEXT),nodes=[];
-    while(walker.nextNode())nodes.push({node:walker.currentNode,text:walker.currentNode.textContent});
-    const total=nodes.reduce((sum,n)=>sum+n.text.replace(/\s/g,'').length,0);
-    const started=performance.now();let lastTick=-1;
-    state.final.style.opacity='0';state.overlay.hidden=false;
-    function scramble(now){
-      const progress=Math.min(1,(now-started)/550),tick=Math.floor((now-started)/45);
-      if(progress>=1||reduced.matches){state.final.style.opacity='';state.overlay.hidden=true;state.raf=0;return;}
-      if(tick!==lastTick){lastTick=tick;let index=0;const resolved=Math.floor(progress*total);
-        for(const item of nodes)item.node.textContent=[...item.text].map(char=>{if(/\s/.test(char))return char;return index++<resolved?char:scrambleAlphabet[Math.floor(Math.random()*scrambleAlphabet.length)];}).join('');
-      }
-      state.raf=requestAnimationFrame(scramble);
+  function revealCopy(card,show){
+    const st=reveals.get(card);
+    if(show===st.shown)return;
+    st.shown=show;
+    st.tween?.kill();st.tween=null;
+    const words=st.parts.flatMap(p=>p.words);
+    if(!show){
+      words.forEach(w=>{w.classList.remove('tr-sweep');w.removeAttribute('style');});
+      st.container.classList.remove('is-shown');
+      return;
     }
-    scramble(started);
+    st.container.classList.add('is-shown');
+    if(reduced.matches)return;
+    // measure in the words' real colour (white), then paint them with the sweep
+    // heading and paragraph sweep together, line by line (same animation), the moment the wheel arrives
+    const lineOf=new Map();
+    words.forEach(w=>{w.classList.remove('tr-sweep');w.removeAttribute('style');});
+    st.parts.forEach(({words:ws})=>{const lines=measureLines(ws);ws.forEach(w=>lineOf.set(w,lines.get(w)));});
+    words.forEach(w=>{w.classList.add('tr-sweep');w.style.setProperty('--bg-progress','30');});
+    st.tween=gsap.to(words,{'--bg-progress':100,duration:.6,ease:'power2.out',delay:i=>lineOf.get(words[i])*0.05,
+      onComplete:()=>{st.tween=null;words.forEach(w=>{w.classList.remove('tr-sweep');w.removeAttribute('style');});}});
   }
 
   const TAU = Math.PI * 2, SAMPLES = 768;
@@ -157,9 +159,14 @@ import { cappedDpr } from '../lib/particles.js';
       const copyVisible=clamp((reveal*card.clientHeight-safeHeight)/24);
       copy.style.transition=copyVisible>0?'opacity 160ms ease':'none';
       card.style.setProperty('--copy-visible',String(copyVisible));
-      const headingBounds=card.getBoundingClientRect();
-      const headingInView=innerWidth>=992||(headingBounds.left<innerWidth*.8&&headingBounds.right>innerWidth*.2);
-      revealHeading(card,copyVisible>0&&headingInView);
+      // desktop: the card's copy appears as the rolling circle reaches it (as soon as its centre enters the
+      // card), so the steps reveal one by one behind it; tablet/phone: once slid into view
+      let reached;
+      if(desktop) reached=g.cx>=card.offsetLeft;
+      else{const b=card.getBoundingClientRect();reached=b.left<innerWidth*.8&&b.right>innerWidth*.2;}
+      // desktop: the wheel alone decides (no waiting for the bar to grow), so fast scrolling reveals at once
+      if(desktop&&reached) card.style.setProperty('--copy-visible','1');
+      revealCopy(card,desktop?reached:copyVisible>0&&reached);
       card.style.setProperty('--number-visible',reveal>.98?'0.7':'0');
     });
     if(desktop) row.style.transform='none';
@@ -197,7 +204,7 @@ import { cappedDpr } from '../lib/particles.js';
   new IntersectionObserver(([e])=>{onScreen=e.isIntersecting;if(onScreen&&!frame)frame=requestAnimationFrame(tick);},{rootMargin:'50% 0px'}).observe(outer);
   document.fonts.ready.then(resize);
   reduced.addEventListener('change',()=>draw(progress));
-  window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);cards.forEach(card=>cancelAnimationFrame(headingReveals.get(card).raf));observer.disconnect();},{once:true});
+  window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);cards.forEach(card=>reveals.get(card).tween?.kill());observer.disconnect();},{once:true});
   // A deterministic hook for frame review and contact-geometry verification.
   window.UniflowEvolution={seek(p){progress=clamp(p);draw(progress);},geometry,resize};
   resize();frame=requestAnimationFrame(tick);

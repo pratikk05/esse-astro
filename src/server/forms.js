@@ -193,6 +193,9 @@ export async function handleSubmit(request, env, now = Date.now()) {
     pageName: form === "newsletter" ? "Newsletter (footer)" : "Contact",
     ...(ip ? { ipAddress: ip } : {}),
   };
+  // HubSpot visitor cookie (set by the HubSpot tracking code): ties the submission to a real browsing session
+  const hutk = /(?:^|;\s*)hubspotutk=([a-f0-9]{32})/i.exec(request.headers.get("cookie") || "")?.[1];
+  if (hutk) context.hutk = hutk;
   const sent = await sendToHubSpot(env, form, data, context);
   if (!sent.ok) return json(sent.status === 503 ? 503 : 502, { error: "upstream" });
   return json(200, { ok: true });

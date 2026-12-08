@@ -12,7 +12,7 @@ import { reducedMotion } from "../lib/particles.js";
 gsap.registerPlugin(ScrollTrigger);
 
 /** Wraps every word of `el` in a span (keeping nested elements and <br>s); returns the word spans. */
-function splitWords(el) {
+export function splitWords(el) {
   el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
   const words = [];
   const walk = (node) => {
@@ -41,7 +41,7 @@ function splitWords(el) {
 }
 
 /** Groups the words into rendered lines and gives each word its line's geometry for the sweep. */
-function measureLines(words) {
+export function measureLines(words) {
   const lines = [];
   for (const w of words) {
     // layout offsets (not getBoundingClientRect), so text inside a scaled container (Team) measures in CSS px

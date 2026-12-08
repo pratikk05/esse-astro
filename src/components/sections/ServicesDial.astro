@@ -88,7 +88,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
   </div>
   <header class="sd-intro container">
     <div class="sd-intro-side">
-      <p class="sd-intro-copy para-16" data-fade="1">
+      <p class="sd-intro-copy text-12 uppercase" data-fade="1">
         Seven services, one team. Add more as you grow.
       </p>
     </div>
@@ -266,7 +266,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
        white section starts to slide over (section-overlap.js) */
     .sd-list {
       grid-column: 6 / -1;
-      padding-block: 38svh 19svh;
+      padding-block: 30svh 29svh;
     }
     .sd-sticky {
       position: sticky;
@@ -275,7 +275,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
     }
     .sd-label,
     .sd-dial-col {
-      padding-block: 38svh 0;
+      padding-block: 30svh 0;
     }
 
     /* ---- dial ---- */
@@ -325,16 +325,13 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
       stroke-width: 1.4;
       stroke-linecap: round;
     }
+    /* filled share of the ring, clockwise from 12 o'clock: services-dial.js adds .is-lit tick by tick */
     .sd-ticks-on line {
       stroke: var(--color-white);
+      opacity: 0;
     }
-    .sd-ticks-on {
-      /* filled share of the ring: --p (0–1) set by services-dial.js, starting at 12 o'clock */
-      mask: conic-gradient(#000 calc(var(--p, 0) * 1turn), transparent 0);
-      -webkit-mask: conic-gradient(
-        #000 calc(var(--p, 0) * 1turn),
-        transparent 0
-      );
+    .sd-ticks-on line.is-lit {
+      opacity: 1;
     }
     .sd-icons {
       grid-area: 1 / 1;
@@ -429,7 +426,7 @@ const grid = dots(Array(16).fill(".".repeat(16))).map(px); // shared faint pixel
         ); /* wide title column: every title fits in two lines */
       column-gap: 2.5rem;
       align-items: start;
-      min-height: 62svh;
+      min-height: 42svh; /* less scroll between services */
       align-content: center;
     }
     .sd-item-icon {

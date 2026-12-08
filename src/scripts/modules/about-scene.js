@@ -114,8 +114,10 @@ function initAboutScene(sceneEl) {
     if (!entry.isIntersecting) return;
     sculptureIO.disconnect();
     afterIntro(() => import("./about-sculpture.js")
-      .then(({ createSculpture }) => {
-        gl = createSculpture(canvas, token);
+      // the build is spread over idle time (and its shaders compiled in the background): see createSculpture
+      .then(({ createSculpture }) => createSculpture(canvas, token))
+      .then((sculpture) => {
+        gl = sculpture;
         dissolve = !reduced;
         resize();
         lastP = -1; // force a DOM refresh with the dissolve state
@@ -124,7 +126,7 @@ function initAboutScene(sceneEl) {
         canvas.hidden = true;
         console.error(error);
       }));
-  }, { rootMargin: "75% 0px" }); // not during the initial load at the top; still ready before it's reached
+  }, { rootMargin: "150% 0px" }); // not during the initial load at the top; built well before it's reached
   sculptureIO.observe(sceneEl);
 
   function resize() {
@@ -151,7 +153,7 @@ function initAboutScene(sceneEl) {
   let active = false;
   new IntersectionObserver(([entry]) => {
     active = entry.isIntersecting;
-    if (!active) gl?.release?.();
+    if (!active) { gl?.release?.(); prepping = false; }
   }, { rootMargin: "100px" }).observe(sceneEl);
   const due = frameGate(30); // phones: the idle screen effects (grain, roll bar) redraw at 30 fps
 
@@ -160,8 +162,8 @@ function initAboutScene(sceneEl) {
   const pointer = { x: 0, y: 0 };
   let px = 0;
   let py = 0;
-  // Off for now (set TILT = true to bring the hover lean back). The laptop's on-screen cursor still follows the mouse.
-  const TILT = false;
+  // Hover lean: the TV tilts gently toward the pointer (set TILT = false to switch it off).
+  const TILT = true;
   if (!reduced && matchMedia("(hover: hover) and (pointer: fine)").matches) {
     addEventListener("pointermove", (e) => {
       pointer.x = e.clientX / innerWidth - 0.5;
@@ -172,6 +174,7 @@ function initAboutScene(sceneEl) {
 
   let progress = 0;
   let last = 0;
+  let prepping = false;
   let lastP = -1;
   let lastT = -1;
   let lastGlP = -1;
@@ -194,6 +197,11 @@ function initAboutScene(sceneEl) {
     progress = reduced ? target : lerp(progress, target, 1 - Math.exp(-dt * 11));
     const p = progress;
     const t = clamp(0, 1, (local - storyTravel) / (vh * DISSOLVE_VH));
+    // Allocate the dissolve buffer on idle a little before the dissolve, not on its first frame
+    if (gl && p > 0.45 && !prepping) {
+      prepping = true;
+      (window.requestIdleCallback || setTimeout)(() => gl.prepare?.());
+    }
 
     // DOM updates only when scroll state changed
     if (Math.abs(p - lastP) > 1e-4 || t !== lastT) {
@@ -263,8 +271,8 @@ function initAboutScene(sceneEl) {
     const beat = enter < 0.35 ? -1 : p < 0.42 ? 0 : 1;
     if (beat !== currentBeat) showBeat(beat);
     caption.style.opacity = String(enter * (1 - smooth(0.67, 0.74, p)));
-    // The screen follows the story: screensaver (opening) → 1996 homepage → modern laptop
-    const channel = beat + 1;
+    // The TV follows the conversation: no signal → brand-blue word wall
+    const channel = p < 0.42 ? 0 : 1;
     if (gl && channel !== lastChannel) {
       lastChannel = channel;
       gl.setChannel(channel);

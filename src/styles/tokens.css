@@ -105,10 +105,10 @@
 
   /*
     Layout unit for desktop geometry (>= lg): 1 Figma px at 1440px viewport,
-    scaling down proportionally below it and capped above it.
-    e.g. width: calc(678.4 * var(--px)) → 678.4px at 1440, 467px at 992.
+    scaling proportionally below and above it (large screens keep growing, like the rem scale).
+    e.g. width: calc(678.4 * var(--px)) → 678.4px at 1440, 467px at 992, 1206px at 2560.
   */
-  --px: calc(min(100vw, 1440px) / 1440);
+  --px: calc(100vw / 1440);
 
   /* Containers */
   --container-max: 90.2970rem;                                  /* 1444.75px content width */
