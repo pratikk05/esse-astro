@@ -1,6 +1,7 @@
 // Bayer-dithered fbm pixel background with click ripples (ported from Slater).
 // One shader, shared by every `.bayer-dither-bg` (Process, Stats, CTA).
-// Attributes: data-shape (square|circle|triangle|diamond|dot = circle-sized square), data-pixel-size, data-ripples="1".
+// Attributes: data-shape (square|circle|triangle|diamond|dot = circle-sized square), data-pixel-size, data-ripples="1",
+// data-density (0 default = sparse clouds; ~0.15 spreads light dots across the gaps between them).
 // Every section uses the same dot colour and strength (INK / INK_ALPHA) so the field reads as one system.
 import { Clock, Color, LinearSRGBColorSpace, Mesh, OrthographicCamera, PlaneGeometry, RawShaderMaterial, Scene, Vector2, WebGLRenderer } from "three";
 import fragmentShader from "./pixel-background.frag";
@@ -10,6 +11,9 @@ const SHAPES = { square: 0, circle: 1, triangle: 2, diamond: 3, dot: 4 }; // dot
 const MAX_RIPPLES = 10;
 const INK = "#B8BDFF"; // dot colour, the same in Stats, CTA and the footer
 const INK_ALPHA = 0.78; // dot strength (1 = solid)
+// One clock for every field: overlapping fields (Stats + the About layer above its top edge) draw the
+// exact same dots, so where one ends and the other begins doesn't show.
+const clock = new Clock();
 
 const vertexShader = /* glsl */ `
   attribute vec3 position;
@@ -39,6 +43,7 @@ function initBayer(el) {
     uOffset: { value: 0 },
     uPixelSize: { value: parseFloat(el.dataset.pixelSize) || 4 },
     uShapeType: { value: SHAPES[el.dataset.shape] ?? 0 },
+    uDensity: { value: parseFloat(el.dataset.density) || 0 },
     uClickPos: { value: Array.from({ length: MAX_RIPPLES }, () => new Vector2(-1, -1)) },
     uClickTime: { value: new Array(MAX_RIPPLES).fill(0) },
   };
@@ -73,22 +78,25 @@ function initBayer(el) {
       const rect = canvas.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) return;
       // same space as the dots: viewport px when the field is fixed (desktop), section px otherwise
-      uniforms.uClickPos.value[next].set((e.clientX - rect.left) * (canvas.width / rect.width), e.clientY - (coarsePointer.matches ? rect.top : 0));
+      uniforms.uClickPos.value[next].set((e.clientX - rect.left) * (canvas.width / rect.width), e.clientY - rect.top + uniforms.uOffset.value);
       uniforms.uClickTime.value[next] = uniforms.uTime.value;
       next = (next + 1) % MAX_RIPPLES;
     });
   }
 
   // Only draw while on screen (the loop fully sleeps otherwise); reduced motion keeps the first static frame.
-  const clock = new Clock();
   const due = frameGate(30); // phones: 30 fps (the dots drift slowly; full rate only heats the phone)
   let visible = false;
   let raf = 0;
   // Fixed to the screen on desktop: follow the section's position every drawn frame (whole px, so dots
   // stay crisp). Touch devices scroll natively on the compositor, ahead of any WebGL redraw, so a
-  // screen-fixed field would lag a frame and shake — there the dots simply scroll with their section.
+  // screen-fixed field would lag a frame and shake — there the dots are pinned to the page instead and
+  // simply scroll with their section (still one continuous field across sections).
   const fixed = () => !coarsePointer.matches;
-  const track = () => (uniforms.uOffset.value = fixed() ? Math.round(el.getBoundingClientRect().top) : 0);
+  const track = () => {
+    const top = el.getBoundingClientRect().top;
+    uniforms.uOffset.value = Math.round(fixed() ? top : top + scrollY);
+  };
   const loop = (now) => {
     if (due(now)) {
       uniforms.uTime.value = clock.getElapsedTime();

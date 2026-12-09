@@ -91,6 +91,7 @@ function initAboutScene(sceneEl) {
   const tiles = [...sceneEl.querySelectorAll("[data-about-tile]")];
   const hint = $("[data-about-hint]");
   const next = sceneEl.nextElementSibling; // <Stats />
+  const dots = sceneEl.querySelector("[data-about-dots]");
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -256,6 +257,7 @@ function initAboutScene(sceneEl) {
     stage.style.backgroundColor = t > 0 && dissolve ? "transparent" : "";
     stage.style.opacity = dissolve ? "" : String(1 - t);
     grid.style.visibility = t > 0 ? "hidden" : "";
+    if (dots) dots.hidden = !(t > 0 && dissolve); // dots above Stats' top edge, only while it shows through
     if (next && !reduced) next.style.setProperty("--stats-entry-space", `${lerp(entrySpace(), 0, smooth(0.78, 1, t))}px`);
 
     // Opening copy leaves

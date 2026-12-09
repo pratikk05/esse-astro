@@ -109,8 +109,8 @@ const socials = [
 
     <hr class="footer-divider" />
 
-    <!-- Linework wordmark: 20 hairlines masked by the Uniflow logo. Live version (canvas): lines draw in
-         on view and pluck like strings under the cursor — script below; the CSS mask is the fallback. -->
+    <!-- ASCII wordmark: the Uniflow logo drawn in drifting monospace glyphs (canvas, script below).
+         No-JS fallback: 20 hairlines masked by the logo (CSS). -->
     <div class="footer-wordmark" role="img" aria-label="Uniflow" data-wordmark></div>
   </div>
 </footer>
@@ -242,19 +242,19 @@ const socials = [
       mask: url("/images/footer-wordmark.svg") 0 0 / 100.5814% auto no-repeat;
       overflow: clip;
     }
-    /* live canvas version: same lines, drawn by the script */
+    /* live canvas version: the ASCII glyphs, drawn by the script */
     .footer-wordmark.is-live {
       position: relative;
       background: none;
       -webkit-mask: none;
       mask: none;
-      overflow: visible;
+      opacity: 1;
     }
     .footer-wordmark :global(canvas) { /* created by the script, so it has no scoped attribute */
       position: absolute;
-      inset: -24px 0;
+      inset: 0;
       width: 100%;
-      height: calc(100% + 48px);
+      height: 100%;
     }
 
     /* ---------- Tablet (768–991): two columns, left-aligned ---------- */
@@ -369,126 +369,141 @@ const socials = [
 </script>
 
 <script>
-  // Live linework wordmark: the 20 hairlines are cut from the Uniflow logo (same SVG + geometry as the
-  // CSS mask), draw in row by row when the footer comes into view, and pluck like strings under the
-  // cursor (spring physics, they brighten while they move). Static lines with reduced motion.
+  // ASCII wordmark: the Uniflow logo drawn in JetBrains Mono characters on a grid. Each cell inside the
+  // logo shows a glyph picked from a slowly drifting noise field (light strokes . : / \ at the edges and
+  // in the troughs, the brand's own letters U F L O W at the peaks), so the mark breathes. It scrambles
+  // in when the footer comes into view, and the cursor leaves a trail of scrambling teal glyphs.
+  // Static (one settled frame) with reduced motion; the CSS-masked hairlines are the no-JS fallback.
   document.querySelectorAll<HTMLElement>("[data-wordmark]").forEach((host) => {
-    const SRC = "/images/footer-wordmark.svg", ROWS = 20, PAD = 24, STEP = 5;
+    const SRC = "/images/footer-wordmark.svg", LOGO_AR = 313.803 / 1384;
+    const RAMP = [".", ":", "/", "\\", "|", "+", "U", "F", "L", "O", "W"];
+    const SCRAMBLE = "./\\:|+-=*#UNIFLOW01";
+    const FPS = 20;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const css = getComputedStyle(document.documentElement);
+    const tok = (n: string, f: string) => css.getPropertyValue(n).trim() || f;
+    const C_DIM = tok("--color-grey-60", "#5d6668"), C_MID = tok("--color-grey-30", "#aeb8b8");
+    const C_HI = tok("--color-white", "#ffffff"), C_ACC = tok("--color-accent", "#1bdbce");
+
     const canvas = document.createElement("canvas");
     canvas.setAttribute("aria-hidden", "true");
     const ctx = canvas.getContext("2d")!;
     const logo = new Image();
     logo.src = SRC;
-    type Row = { y: number; segs: [number, number][]; d: Float32Array; v: Float32Array };
-    let W = 0, H = 0, dpr = 1, rows: Row[] = [], thick = 1, raf = 0, revealStart = 0, revealed = reduce;
-    let px = -1e4, py = -1e4, pvy = 0;
-    const base = getComputedStyle(document.documentElement).getPropertyValue("--color-grey-30").trim() || "#aeb8b8";
+
+    let W = 0, H = 0, dpr = 1, fs = 11, cw = 6.6, ch = 12, cols = 0, rows = 0;
+    let cells: { x: number; y: number; c: number; born: number; heat: number; seed: number }[] = [];
+    let raf = 0, visible = false, revealStart = 0, last = 0, mx = -1e4, my = -1e4;
+
+    // cheap smooth 3D value noise
+    const h3 = (x: number, y: number, z: number) => {
+      const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+      return s - Math.floor(s);
+    };
+    const sm = (t: number) => t * t * (3 - 2 * t);
+    function noise(x: number, y: number, z: number) {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const fx = sm(x - ix), fy = sm(y - iy), fz = sm(z - iz);
+      const l = (a: number, b: number, t: number) => a + (b - a) * t;
+      const p = (dz: number) => l(
+        l(h3(ix, iy, iz + dz), h3(ix + 1, iy, iz + dz), fx),
+        l(h3(ix, iy + 1, iz + dz), h3(ix + 1, iy + 1, iz + dz), fx), fy);
+      return l(p(0), p(1), fz);
+    }
 
     function build() {
       W = host.clientWidth; H = host.clientHeight;
       if (!W || !H || !logo.naturalWidth) return;
       dpr = Math.min(devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr); canvas.height = Math.round((H + PAD * 2) * dpr);
-      // rasterise the logo exactly like the CSS mask (0 0 / 100.5814% auto)
-      const off = document.createElement("canvas");
-      off.width = Math.ceil(W); off.height = Math.ceil(H);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      // ~200 columns across the desktop wordmark, never smaller than 6px type
+      fs = Math.max(6, W / 125);
+      cw = fs * 0.6; ch = fs * 1.18;
+      cols = Math.floor(W / cw); rows = Math.floor(H / ch);
+      // logo coverage per cell: rasterise at 4× the grid and average each 4×4 block
+      const S = 4, off = document.createElement("canvas");
+      off.width = cols * S; off.height = rows * S;
       const o = off.getContext("2d", { willReadFrequently: true })!;
-      const lw = W * 1.005814, lh = lw * (313.803 / 1384);
-      o.drawImage(logo, 0, 0, lw, lh);
+      const lw = W * 1.005814; // same fit as the CSS mask (0 0 / 100.5814% auto), in CSS px → grid samples
+      o.drawImage(logo, 0, 0, lw * S / cw, lw * LOGO_AR * S / ch);
       const data = o.getImageData(0, 0, off.width, off.height).data;
-      const pitch = H * 0.051613;
-      thick = Math.max(0.75, pitch * 0.05);
-      const n = Math.ceil(W / STEP) + 1;
-      rows = [];
-      for (let r = 0; r < ROWS; r++) {
-        const y = r * pitch + thick / 2;
-        const iy = Math.min(off.height - 1, Math.round(y));
-        const segs: [number, number][] = [];
-        let start = -1;
-        for (let x = 0; x <= off.width; x++) {
-          const on = x < off.width && data[(iy * off.width + x) * 4 + 3] > 110;
-          if (on && start < 0) start = x;
-          if (!on && start >= 0) { segs.push([start, x]); start = -1; }
-        }
-        rows.push({ y, segs, d: new Float32Array(n), v: new Float32Array(n) });
+      const old = new Map(cells.map((c) => [c.y * 10000 + c.x, c]));
+      cells = [];
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        let a = 0;
+        for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) a += data[((y * S + sy) * off.width + x * S + sx) * 4 + 3];
+        a /= S * S * 255;
+        if (a < 0.28) continue;
+        const prev = old.get(y * 10000 + x);
+        cells.push({ x, y, c: a, born: prev?.born ?? Math.random() * 900 + (x / cols) * 500, heat: 0, seed: Math.random() * 1000 });
       }
+      ctx.font = `${fs}px Jetbrainsmono, ui-monospace, monospace`;
       host.classList.add("is-live");
-      wake();
+      draw(performance.now(), true);
     }
 
-    function draw(now: number) {
+    function draw(now: number, force = false) {
       raf = 0;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, PAD * dpr);
-      ctx.clearRect(0, -PAD, W, H + PAD * 2);
-      let moving = false;
-      rows.forEach((row, r) => {
-        // draw-in: each row sweeps in from the left, one after another (expo-out)
-        let reach = W;
-        if (!revealed) {
-          if (!revealStart) reach = 0; // waits for the footer to come into view
-          else {
-            const k = Math.min(1, Math.max(0, (now - revealStart - r * 45) / 1100));
-            reach = k >= 1 ? W : W * (1 - Math.pow(2, -10 * k));
-            if (k < 1) moving = true;
-          }
-        }
-        // strings: pull towards the cursor's vertical motion near it, spring back with a wobble
+      if (!force && now - last < 1000 / FPS) return wake();
+      last = now;
+      const t = reduce ? 0 : now / 1000;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = `${fs}px Jetbrainsmono, ui-monospace, monospace`;
+      ctx.textBaseline = "top";
+      const groups: Record<string, [string, number, number][]> = { [C_DIM]: [], [C_MID]: [], [C_HI]: [], [C_ACC]: [] };
+      const since = revealStart ? now - revealStart : -1;
+      let busy = false;
+      const r2 = (fs * 9) ** 2;
+      for (const cell of cells) {
+        const px = cell.x * cw, py = cell.y * ch;
+        // cursor trail: heat up near the pointer, cool down over ~1s
         if (fine && !reduce) {
-          const near = Math.abs(row.y - py) < 70;
-          for (let i = 0; i < row.d.length; i++) {
-            const x = i * STEP;
-            if (near) {
-              const f = Math.exp(-((x - px) ** 2) / (2 * 80 ** 2)) * Math.exp(-((row.y - py) ** 2) / (2 * 26 ** 2));
-              row.v[i] += pvy * 0.16 * f;
-            }
-            row.v[i] += -row.d[i] * 0.07;
-            row.v[i] *= 0.92; // springy: a few wobbles before it settles
-            row.d[i] += row.v[i];
-            if (Math.abs(row.d[i]) > 0.02 || Math.abs(row.v[i]) > 0.02) moving = true;
-          }
+          const d = (px - mx) ** 2 + (py - my) ** 2;
+          if (d < r2) cell.heat = Math.max(cell.heat, 1 - d / r2);
+          else if (cell.heat > 0) cell.heat = Math.max(0, cell.heat - 0.06);
+          if (cell.heat > 0) busy = true;
         }
-        for (const [x0, x1] of row.segs) {
-          if (x0 >= reach) continue;
-          const end = Math.min(x1, reach);
-          let hot = 0;
-          ctx.beginPath();
-          for (let x = x0; ; x = Math.min(end, x + STEP)) {
-            const i = x / STEP, a = Math.floor(i), b = Math.min(row.d.length - 1, a + 1), f = i - a;
-            const dy = row.d[a] + (row.d[b] - row.d[a]) * f;
-            hot = Math.max(hot, Math.abs(dy));
-            if (x === x0) ctx.moveTo(x, row.y + dy); else ctx.lineTo(x, row.y + dy);
-            if (x >= end) break;
-          }
-          ctx.lineWidth = thick;
-          ctx.strokeStyle = hot > 0.6 ? `rgba(255,255,255,${Math.min(1, 0.55 + hot / 10)})` : base;
-          ctx.stroke();
+        // reveal: invisible → scrambling → settled
+        const age = reduce ? 1e9 : since < 0 ? -1 : since - cell.born;
+        if (age < 0) continue;
+        if (age < 500 || cell.heat > 0.05) {
+          const ch2 = SCRAMBLE[Math.floor(h3(cell.seed, Math.floor(now / 60), 1) * SCRAMBLE.length)];
+          groups[cell.heat > 0.05 ? C_ACC : C_MID].push([ch2, px, py]);
+          if (age < 500) busy = true;
+          continue;
         }
-      });
-      pvy *= 0.6;
-      if (!revealed && revealStart && performance.now() - revealStart > 1100 + ROWS * 45) revealed = true;
-      if (moving) wake();
+        // settled: noise picks the glyph; thin edges stay light
+        let n = noise(cell.x * 0.09, cell.y * 0.16, t * 0.35) * 0.65 + noise(cell.x * 0.23, cell.y * 0.4, t * 0.6 + 9) * 0.35;
+        n = Math.min(1, Math.max(0, (n - 0.2) / 0.65)) * Math.min(1, (cell.c - 0.28) / 0.5);
+        const i = Math.min(RAMP.length - 1, Math.floor(n * RAMP.length));
+        groups[i >= 6 ? C_HI : i >= 2 ? C_MID : C_DIM].push([RAMP[i], px, py]);
+      }
+      for (const color in groups) {
+        ctx.fillStyle = color;
+        for (const [c, x, y] of groups[color]) ctx.fillText(c, x, y);
+      }
+      if (!reduce && visible && (revealStart || busy)) wake();
     }
-    const wake = () => { if (!raf) raf = requestAnimationFrame(draw); };
+    const wake = () => { if (!raf && visible) raf = requestAnimationFrame(draw); };
 
     if (fine && !reduce) {
       host.addEventListener("pointermove", (e) => {
         const r = canvas.getBoundingClientRect();
-        const nx = e.clientX - r.left, ny = e.clientY - r.top - PAD;
-        if (px > -1e3) pvy = Math.max(-40, Math.min(40, ny - py));
-        px = nx; py = ny;
+        mx = e.clientX - r.left; my = e.clientY - r.top;
         wake();
       });
-      host.addEventListener("pointerleave", () => { px = py = -1e4; pvy = 0; });
+      host.addEventListener("pointerleave", () => { mx = my = -1e4; });
     }
     new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting || revealStart) return;
-      revealStart = performance.now();
-      wake();
-    }, { threshold: 0.25 }).observe(host);
+      visible = e.isIntersecting;
+      if (visible && !revealStart && e.intersectionRatio >= 0.25) revealStart = performance.now();
+      if (visible) wake();
+    }, { threshold: [0, 0.25] }).observe(host);
     new ResizeObserver(() => build()).observe(host);
     host.append(canvas);
-    if (logo.complete) build(); else logo.addEventListener("load", build, { once: true });
+    const ready = () => document.fonts.load(`${fs}px Jetbrainsmono`).catch(() => {}).then(build);
+    if (logo.complete) ready(); else logo.addEventListener("load", ready, { once: true });
   });
 </script>

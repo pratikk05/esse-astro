@@ -9,6 +9,7 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform float uPixelSize;
 uniform float uShapeType;
+uniform float uDensity; // lifts the noise floor: 0 = sparse clouds, higher = dots spread over more of the field
 uniform vec2 uClickPos[MAX_RIPPLES];
 uniform float uClickTime[MAX_RIPPLES];
 
@@ -66,7 +67,7 @@ void main() {
   float cpx = 8.0 * px;
   vec2 uv = floor(fc / cpx) * cpx / SCALE;
 
-  float feed = fbm(uv, uTime * 0.05) * 0.5 - 0.65;
+  float feed = fbm(uv, uTime * 0.05) * 0.5 - 0.65 + uDensity;
   for (int i = 0; i < MAX_RIPPLES; i++) {
     feed = max(feed, ripple(uv, uClickPos[i], uClickTime[i]));
   }

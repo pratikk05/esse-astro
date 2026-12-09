@@ -145,6 +145,11 @@ const scaleTicks = Array.from({ length: 41 }, (_, i) => i);
       }
     </div>
   </div>
+  <!-- Stats' dot field, continued above Stats' top edge while it slides in under the dissolving stage
+       (the scene's own blue shows there). Only shown during the dissolve (about-scene.js). -->
+  <div class="about-dots" aria-hidden="true" data-about-dots hidden>
+    <div data-shape="dot" data-pixel-size="3" data-density="0.15" class="bayer-dither-bg"></div>
+  </div>
   <!-- Script lives inside the section: a <script> rendered between sections would break the
        next-sibling overlap (CSS `+ section`, section-overlap.js / about-scene.js nextElementSibling). -->
   <script>
@@ -175,6 +180,15 @@ const scaleTicks = Array.from({ length: 41 }, (_, i) => i);
       height: 100svh;
       min-height: 33.75rem; /* 540px */
       isolation: isolate;
+      pointer-events: none;
+    }
+    /* Dot field behind Stats (z 3), riding with the stage; same size as the stage */
+    .about-dots {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      height: max(100svh, 33.75rem);
+      margin-top: calc(-1 * max(100svh, 33.75rem));
       pointer-events: none;
     }
     /* Next section slides under the last viewport of the scene */
